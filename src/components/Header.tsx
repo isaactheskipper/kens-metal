@@ -101,7 +101,7 @@ export function Header() {
       <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
         <div className="container header-inner">
           <Link className="brand" to="/" aria-label="Kens Metal Industries — home">
-            <img src="/images/logo-light.png" alt="Kens Metal Industries" width="444" height="227" />
+            <img src={`${import.meta.env.BASE_URL}images/logo-light.png`} alt="Kens Metal Industries" width="444" height="227" />
           </Link>
 
           <nav className="desktop-nav" aria-label="Primary">

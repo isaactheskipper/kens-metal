@@ -142,7 +142,7 @@ export default function ContactPage() {
             </div>
             <div className="location-media">
               <img
-                src="/images/company-building.png"
+                src={`${import.meta.env.BASE_URL}images/company-building.png`}
                 alt="Kens Metal Industries premises in Industrial Area, Nairobi"
                 width={1200}
                 height={800}

@@ -80,7 +80,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
     >
       <div className="mobile-nav-head">
         <Link to="/" className="brand" onClick={handleClose} aria-label="Kens Metal Industries — home">
-          <img src="/images/logo-light.png" alt="Kens Metal Industries" width="444" height="227" />
+          <img src={`${import.meta.env.BASE_URL}images/logo-light.png`} alt="Kens Metal Industries" width="444" height="227" />
         </Link>
         <button ref={closeRef} className="mobile-close" onClick={handleClose} aria-label="Close menu">
           <X size={24} aria-hidden="true" />

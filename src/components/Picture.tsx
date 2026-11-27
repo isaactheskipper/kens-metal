@@ -25,8 +25,8 @@ export function Picture({
   return (
     <img
       className={className}
-      src={`/images/${name}-${largest}.webp`}
-      srcSet={widths.map((w) => `/images/${name}-${w}.webp ${w}w`).join(', ')}
+      src={`${import.meta.env.BASE_URL}images/${name}-${largest}.webp`}
+      srcSet={widths.map((w) => `${import.meta.env.BASE_URL}images/${name}-${w}.webp ${w}w`).join(', ')}
       sizes={sizes}
       alt={alt}
       width={width}

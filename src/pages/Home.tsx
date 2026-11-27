@@ -27,8 +27,8 @@ export default function Home() {
         <div className="hero-media">
           <picture>
             <img
-              src="/images/hero-2000.webp"
-              srcSet="/images/hero-2000.webp 2000w, /images/hero-1400.webp 1400w, /images/hero-900.webp 900w"
+              src={`${import.meta.env.BASE_URL}images/hero-2000.webp`}
+              srcSet={`${import.meta.env.BASE_URL}images/hero-2000.webp 2000w, ${import.meta.env.BASE_URL}images/hero-1400.webp 1400w, ${import.meta.env.BASE_URL}images/hero-900.webp 900w`}
               sizes="100vw"
               alt="Kens Metal Industries production floor and stockyard, Nairobi"
               width={2000}
@@ -220,7 +220,7 @@ export default function Home() {
           <div className="split">
             <div className="split-media">
               <img
-                src="/images/company-building.png"
+                src={`${import.meta.env.BASE_URL}images/company-building.png`}
                 alt="Kens Metal Industries premises, Industrial Area, Nairobi"
                 width={1400}
                 height={1000}

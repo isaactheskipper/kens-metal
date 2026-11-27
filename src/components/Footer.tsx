@@ -48,7 +48,7 @@ export function Footer() {
       <div className="container footer-top">
         <div className="footer-brand">
           <Link to="/" aria-label="Kens Metal Industries — home">
-            <img src="/images/logo-light.png" alt="Kens Metal Industries" width="444" height="227" />
+            <img src={`${import.meta.env.BASE_URL}images/logo-light.png`} alt="Kens Metal Industries" width="444" height="227" />
           </Link>
           <p>
             Special steels, stainless, copper alloys, aluminium and engineering plastics —

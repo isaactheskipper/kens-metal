@@ -66,7 +66,7 @@ export default function AboutPage() {
         <div className="container">
           <Split>
             <img
-              src="/images/company-building.png"
+              src={`${import.meta.env.BASE_URL}images/company-building.png`}
               alt="Kens Metal Industries premises, Industrial Area, Nairobi"
               width={1400}
               height={1000}
@@ -112,7 +112,7 @@ export default function AboutPage() {
           <QualityLayout>
             <div className="iso-card">
               <img
-                src="/images/iso-9001.png"
+                src={`${import.meta.env.BASE_URL}images/iso-9001.png`}
                 alt="ISO 9001:2015 certification"
                 width={200}
                 height={200}
