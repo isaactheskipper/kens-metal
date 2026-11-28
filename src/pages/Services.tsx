@@ -66,6 +66,11 @@ export default function ServicesPage() {
         return (
           <section className="container" id={service.slug} key={service.slug}>
             <div className={`service-detail${index % 2 === 1 ? ' is-reversed' : ''}`}>
+              <Link
+                to={`/services/${service.slug}`}
+                className="service-detail-link"
+                aria-label={`View ${service.label} details`}
+              />
               <div className="service-detail-copy">
                 <span className="mono-label">Service {service.index} / 05</span>
                 <h2>{service.label}</h2>

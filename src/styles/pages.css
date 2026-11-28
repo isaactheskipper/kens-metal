@@ -148,7 +148,7 @@
 /* ---------- Material index ---------- */
 .index-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(20px, 2.4vw, 32px);
   width: 100%;
   max-width: var(--container);
@@ -1136,11 +1136,38 @@
 
 /* ---------- Services page ---------- */
 .service-detail {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(28px, 5vw, 76px);
   align-items: center;
   padding-block: clamp(44px, 6vw, 84px);
+}
+
+/* Stretched link makes the whole service card addressable without nesting links. */
+.service-detail-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.service-detail-copy,
+.service-detail-media {
+  pointer-events: none;
+}
+
+.service-detail-copy a {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.service-detail-media img {
+  transition: transform var(--dur) var(--ease);
+}
+
+.service-detail:hover .service-detail-media img {
+  transform: scale(1.02);
 }
 
 .service-detail.is-reversed .service-detail-media {
@@ -1575,7 +1602,8 @@
 
 @media (max-width: 700px) {
   .index-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
   }
 
   .index-grid.is-editorial > * {
@@ -1758,6 +1786,24 @@
 }
 
 @media (max-width: 480px) {
+  /* Two-column material tiles need tighter body spacing on small phones. */
+  .index-grid .product-card-body {
+    padding: 14px;
+  }
+
+  .index-grid .product-card-meta {
+    font-size: 0.56rem;
+    gap: 6px;
+  }
+
+  .index-grid .product-card h3 {
+    font-size: 1.05rem;
+  }
+
+  .index-grid .product-card p {
+    font-size: 0.78rem;
+  }
+
   .hero h1 {
     font-size: clamp(2.35rem, 1.2rem + 8vw, 3.2rem);
     max-width: 16ch;
