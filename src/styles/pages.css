@@ -148,7 +148,7 @@
 /* ---------- Material index ---------- */
 .index-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(20px, 2.4vw, 32px);
   width: 100%;
   max-width: var(--container);
@@ -1144,29 +1144,20 @@
   padding-block: clamp(44px, 6vw, 84px);
 }
 
-/* Stretched link makes the whole service card addressable without nesting links. */
-.service-detail-link {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.service-card-title {
+  color: var(--ink);
+  transition: color var(--dur-fast) var(--ease);
 }
 
-.service-detail-copy,
-.service-detail-media {
-  pointer-events: none;
-}
-
-.service-detail-copy a {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto;
+.service-card-title:hover {
+  color: var(--signal-deep);
 }
 
 .service-detail-media img {
   transition: transform var(--dur) var(--ease);
 }
 
-.service-detail:hover .service-detail-media img {
+.service-detail-media:hover img {
   transform: scale(1.02);
 }
 
@@ -1604,6 +1595,12 @@
   .index-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
+  }
+
+  /* Mobile tiles show only image, name and profile link. */
+  .index-grid .product-card-meta,
+  .index-grid .product-card p {
+    display: none;
   }
 
   .index-grid.is-editorial > * {

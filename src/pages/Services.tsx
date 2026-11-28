@@ -66,14 +66,13 @@ export default function ServicesPage() {
         return (
           <section className="container" id={service.slug} key={service.slug}>
             <div className={`service-detail${index % 2 === 1 ? ' is-reversed' : ''}`}>
-              <Link
-                to={`/services/${service.slug}`}
-                className="service-detail-link"
-                aria-label={`View ${service.label} details`}
-              />
               <div className="service-detail-copy">
                 <span className="mono-label">Service {service.index} / 05</span>
-                <h2>{service.label}</h2>
+                <h2>
+                  <Link to={`/services/${service.slug}`} className="service-card-title">
+                    {service.label}
+                  </Link>
+                </h2>
                 <p>{service.description}</p>
 
                 {service.subsections ? (
@@ -108,7 +107,11 @@ export default function ServicesPage() {
                 </div>
               </div>
               {image && (
-                <div className="service-detail-media">
+                <Link
+                  to={`/services/${service.slug}`}
+                  className="service-detail-media"
+                  aria-label={`View ${service.label} details`}
+                >
                   <Picture
                     name={image.name}
                     alt={image.alt}
@@ -117,7 +120,7 @@ export default function ServicesPage() {
                     height={900}
                   />
                   <span className="media-tag">{service.label}</span>
-                </div>
+                </Link>
               )}
             </div>
             {index < services.length - 1 && <div className="service-divider" />}
