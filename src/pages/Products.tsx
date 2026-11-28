@@ -6,7 +6,7 @@ import { filterProducts } from '../utils/catalog'
 import { gradeIndex } from '../components/gradeIndex'
 import { ProductGrid } from '../components/ProductCard'
 import { Link } from 'react-router-dom'
-import { products } from '../data/products'
+import { products, allGrades } from '../data/products'
 
 export default function ProductsPage() {
   const [query, setQuery] = useState('')
@@ -21,7 +21,7 @@ export default function ProductsPage() {
     <>
       <SEO
         title='Materials index — Kens Metal Industries'
-        description='Nine stocked material families and 57 verified grades: stainless steel, engineering steels, wear plate, mild steel, cast iron, tool steel, aluminium, nylon and copper base alloys'
+        description={`Nine stocked material families and ${allGrades.length} verified grades: stainless steel, engineering steels, wear plate, mild steel, cast iron, tool steel, aluminium, nylon and copper base alloys`}
         path='/products'
         image='/images/stainless-1200.webp'
       />
@@ -33,7 +33,7 @@ export default function ProductsPage() {
         lead='Nine stock families, verified chemistry, mechanics and available forms for East African industry.'
         aside={[
           { label: 'Families', value: '09' },
-          { label: 'Grades indexed', value: '57' },
+          { label: 'Grades indexed', value: allGrades.length },
           { label: 'Tools', value: <Link to="/weight-calculator">Weight calculator</Link> },
           { label: 'Enquiries', value: <Link to="/quote">Request a quote</Link> },
         ]}

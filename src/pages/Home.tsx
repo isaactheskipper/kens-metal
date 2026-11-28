@@ -5,7 +5,7 @@ import { ProductCard } from '../components/ProductCard'
 import { GradeFinder } from '../components/GradeFinder'
 import { Picture } from '../components/Picture'
 import { sectors } from '../data/sectors'
-import { products } from '../data/products'
+import { products, allGrades } from '../data/products'
 import { services } from '../data/services'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -70,7 +70,7 @@ export default function Home() {
             <span>Material families</span>
           </div>
           <div className="hero-stat">
-            <b>57</b>
+            <b>{allGrades.length}</b>
             <span>Stocked grades</span>
           </div>
           <div className="hero-stat">

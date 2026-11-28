@@ -4,8 +4,9 @@
  * Metals are grouped into the six families used by the original calculator.
  * Densities (g/cm³) are taken from the original calculator's square/flat factors,
  * which are the raw material densities. Other shapes use the geometrically
- * correct cross-sectional area multiplier (round π/4, hexagon 3√3/2,
- * hollow tube π), matching the original's round and hollow factors.
+ * correct cross-sectional area multiplier: round π/4, square/flat 1,
+ * hollow tube π/4 × (OD² − ID²), and hexagon √3/2 × across-flats².
+ * These agree with the original calculator's shape factors.
  */
 
 export type MetalFamily = 'steel' | 'stainless' | 'aluminium' | 'brass' | 'bronze' | 'copper'
@@ -178,7 +179,9 @@ export function calculateWeight(input: CalculationInput): CalculationResult {
     }
     case 'hexagon': {
       const acrossFlats = positive(d.acrossFlats, 'Width across flats')
-      areaMm2 = ((3 * Math.sqrt(3)) / 2) * acrossFlats * acrossFlats
+      // A regular hexagon's area from across-flats A is (√3/2)·A².
+      // (3√3/2)·A² is the side-length formula and overstates by 3×.
+      areaMm2 = (Math.sqrt(3) / 2) * acrossFlats * acrossFlats
       break
     }
     default:

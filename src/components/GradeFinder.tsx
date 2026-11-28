@@ -93,7 +93,7 @@ export function GradeFinder() {
             ) : (
               <p className="finder-empty">
                 No match for “{query.trim()}” in the index. <Link to="/quote">Send the
-                specification</Link> instead — the sales desk will confirm availability.
+                specification</Link> instead and contact the sales desk to confirm availability.
               </p>
             )}
           </div>

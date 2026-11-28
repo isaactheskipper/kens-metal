@@ -176,7 +176,7 @@ export default function ServiceRequest() {
           <aside className="calc-result">
             <span className="mono-label">Need help?</span>
             <h2>Speak to the service desk</h2>
-            <p className="calc-result-note">Tell us the operation, the material and the quantity. The desk will confirm what is needed.</p>
+            <p className="calc-result-note">Tell us the operation, the material and the quantity. Contact the desk to discuss what is needed.</p>
             <dl className="calc-result-list">
               <div><dt>Telephone</dt><dd><a href={telHref(site.contacts.salesMobile[0])}>{site.contacts.salesMobile[0]}</a></dd></div>
               <div><dt>Email</dt><dd><a href={`mailto:${site.contacts.salesEmail}`}>{site.contacts.salesEmail}</a></dd></div>

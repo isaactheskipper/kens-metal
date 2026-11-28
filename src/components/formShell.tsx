@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { site, telHref } from '../data/site'
+import { site, mailtoHref } from '../data/site'
+import { allGrades } from '../data/products'
+
+const GRADE_OPTIONS = Array.from(new Set(allGrades.map((entry) => entry.grade)))
 
 export function FormShell({
   aside,
@@ -10,98 +12,43 @@ export function FormShell({
   aside?: { label: string; value: ReactNode }[]
   support?: ReactNode
 }) {
-  const [submitted, setSubmitted] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError(null)
-    setSubmitted(true)
-
     const form = event.currentTarget
     const formData = new FormData(form)
-    const name = formData.get('name') as string
-    const email = formData.get('email') as string
-    const phone = formData.get('phone') as string
-    const grade = formData.get('grade') as string
-    const quantity = formData.get('quantity') as string
-    const application = formData.get('application') as string
+    const get = (key: string) => String(formData.get(key) ?? '').trim()
+    const name = get('name')
+    const email = get('email')
+    const phone = get('phone')
+    const grade = get('grade')
+    const quantity = get('quantity')
+    const application = get('application')
 
-    try {
-      // Honest feedback — concept contact form, no fake backend
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          grade,
-          quantity,
-          application,
-          concept: true,
-        }),
-      })
+    const lines = [
+      `Full name: ${name}`,
+      `Email: ${email}`,
+      `Phone: ${phone || '—'}`,
+      `Material grade: ${grade || '—'}`,
+      `Quantity / size: ${quantity || '—'}`,
+      `Application / industry: ${application || '—'}`,
+      '',
+      'This enquiry was prepared on the Kens Metal Industries redesign concept website. The website did not send it to a server.',
+    ]
 
-      if (!response.ok) throw new Error('Network error')
+    window.location.href = mailtoHref(
+      site.contacts.salesEmail,
+      `Material quotation request — ${name}`,
+      lines.join('\n'),
+    )
 
-      setSubmitted(true)
-    } catch {
-      setError(
-        'Could not send — the form is a concept placeholder. Please email ' +
-          site.contacts.salesEmail +
-          ' or call ' +
-          site.contacts.salesMobile[0] +
-          '.'
-      )
-      setSubmitted(false)
-    }
-  }
-
-  if (submitted) {
-    return (
-      <section>
-        <div className="form-shell">
-          <div className="form-panel">
-            <h2>Thanks for requesting a quote</h2>
-            <p>
-              We have received your specification request. The sales desk will confirm
-              grade availability and provide a written quotation within one business day.
-            </p>
-            <p className="form-success">
-              <strong>Concept reference:</strong> KENS-ENQUIRY
-            </p>
-            <div className="form-success">
-              <p className="success-detail">
-                We will contact you at <a href={`mailto:${site.contacts.salesEmail}`}>{site.contacts.salesEmail}</a> or on {site.contacts.salesMobile[0]}. If you need to discuss urgently, call +254 751 914171.
-              </p>
-            </div>
-            <div className="success-actions">
-              <Link to="/contact" className="btn btn-ghost-light">
-                Back to contact
-              </Link>
-              <a href={telHref(site.contacts.salesMobile[0])} className="btn btn-signal">
-                Call now
-              </a>
-            </div>
-          </div>
-
-          <div className="form-aside">
-            {support ?? aside?.map((row, i) => (
-              <div key={i} className="form-aside-card">
-                <h3>{row.label}</h3>
-                <p>{row.value}</p>
-                <a
-                  href={telHref(site.contacts.salesMobile[0])}
-                  className="btn btn-signal"
-                >
-                  Call now
-                </a>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+    setNotice(
+      'Your email application should open with the enquiry ready to send. If it did not, email ' +
+        site.contacts.salesEmail +
+        ' or call ' +
+        site.contacts.salesMobile[0] +
+        '. The website has not sent anything to a server.',
     )
   }
 
@@ -118,8 +65,9 @@ export function FormShell({
 
           <form onSubmit={handleSubmit} aria-label="Quote request form">
             <div className="field">
-              <label className="field-label">Full name <span className="req">*</span></label>
+              <label className="field-label" htmlFor="quote-name">Full name <span className="req">*</span></label>
               <input
+                id="quote-name"
                 type="text"
                 name="name"
                 required
@@ -129,8 +77,9 @@ export function FormShell({
             </div>
 
             <div className="field">
-              <label className="field-label">Email <span className="req">*</span></label>
+              <label className="field-label" htmlFor="quote-email">Email <span className="req">*</span></label>
               <input
+                id="quote-email"
                 type="email"
                 name="email"
                 required
@@ -140,8 +89,9 @@ export function FormShell({
             </div>
 
             <div className="field">
-              <label className="field-label">Phone</label>
+              <label className="field-label" htmlFor="quote-phone">Phone</label>
               <input
+                id="quote-phone"
                 type="tel"
                 name="phone"
                 placeholder="e.g. +254 712 345 678"
@@ -150,46 +100,23 @@ export function FormShell({
             </div>
 
             <div className="field">
-              <label className="field-label">Material grade</label>
-              <select name="grade">
+              <label className="field-label" htmlFor="quote-grade">Material grade</label>
+              <select id="quote-grade" name="grade">
                 <option value="" disabled>
                   Select grade or describe application
                 </option>
-                {[
-                  'Grade 304',
-                  'Grade 316',
-                  'Grade 309 / 309S',
-                  'Grade 205 / 201A',
-                  'Grade 430',
-                  'EN8',
-                  'EN9',
-                  'EN19',
-                  'EN24',
-                  'Wear Resistance Plates',
-                  'Overlay Plates',
-                  'AISI 1018',
-                  'Structural Steel (ASTM A36)',
-                  'Aluminium 6063',
-                  'Aluminium 1050',
-                  'Aluminium 7075',
-                  'PA6 Nylon',
-                  'POM C',
-                  'PTFE',
-                  'Copper',
-                  'Bronze LG2',
-                  'Phosphor Bronze PB1',
-                  'Brass',
-                ].map((g) => (
-                  <option key={g} value={g}>
-                    {g}
+                {GRADE_OPTIONS.map((grade) => (
+                  <option key={grade} value={grade}>
+                    {grade}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <label className="field-label">Quantity / size</label>
+              <label className="field-label" htmlFor="quote-quantity">Quantity / size</label>
               <input
+                id="quote-quantity"
                 type="text"
                 name="quantity"
                 placeholder="e.g. 5 tonnes, 25mm plate, 100 rods"
@@ -198,8 +125,9 @@ export function FormShell({
             </div>
 
             <div className="field">
-              <label className="field-label">Application / industry</label>
+              <label className="field-label" htmlFor="quote-application">Application / industry</label>
               <input
+                id="quote-application"
                 type="text"
                 name="application"
                 placeholder="e.g. Dump truck bottoms, architectural paneling, food processing equipment"
@@ -207,16 +135,16 @@ export function FormShell({
               />
             </div>
 
-            {error && (
-              <div className="form-alert">
-                {error}
-              </div>
-            )}
-
             <button type="submit" className="btn btn-signal">
               Send specification
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>
+
+            {notice && (
+              <p className="form-note" role="status">
+                {notice}
+              </p>
+            )}
           </form>
         </div>
 
