@@ -590,6 +590,11 @@
   color: var(--on-dark);
 }
 
+.mobile-direct.is-active,
+.mobile-direct.is-active svg {
+  color: var(--signal-bright);
+}
+
 .mobile-direct svg {
   color: var(--on-dark-muted);
 }

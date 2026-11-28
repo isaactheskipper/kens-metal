@@ -249,6 +249,9 @@ export function Header() {
               </div>
             </div>
 
+            <Link className={`nav-link${pathname === '/catalogue' ? ' is-active' : ''}`} to="/catalogue">
+              Catalogue
+            </Link>
             <Link className={`nav-link${pathname === '/about' ? ' is-active' : ''}`} to="/about">
               About
             </Link>

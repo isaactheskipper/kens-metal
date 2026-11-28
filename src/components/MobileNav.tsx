@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, Phone, X } from 'lucide-react'
 import { products } from '../data/products'
 import { services } from '../data/services'
@@ -12,6 +12,7 @@ type MobileNavProps = {
 
 export function MobileNav({ open, onClose }: MobileNavProps) {
   const [section, setSection] = useState<'products' | 'services' | null>(null)
+  const { pathname } = useLocation()
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const handleClose = useCallback(() => {
@@ -168,6 +169,15 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
         </Link>
         <Link to="/contact" className="mobile-direct" onClick={handleClose}>
           Contact
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
+
+        <Link
+          to="/catalogue"
+          className={`mobile-direct${pathname === '/catalogue' ? ' is-active' : ''}`}
+          onClick={handleClose}
+        >
+          Catalogue
           <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
 
