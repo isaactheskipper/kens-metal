@@ -98,7 +98,7 @@ export default function WeightCalculator() {
         lead='Estimate theoretical weight from the material, section shape and dimensions. Results are indicative and should be confirmed with the sales desk.'
         aside={[
           { label: 'Metals', value: '17 options' },
-          { label: 'Shapes', value: '05' },
+          { label: 'Shapes', value: String(SHAPES.length).padStart(2, '0') },
           { label: 'Result', value: 'Kilograms' },
         ]}
       />

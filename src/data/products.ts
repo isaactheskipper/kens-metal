@@ -727,3 +727,7 @@ export const allGrades = products.flatMap((product) =>
     slug: product.slug,
   })),
 )
+
+/** Search suggestions shown in the material toolbar and grade lookup. */
+export const CATALOG_SUGGESTIONS = ['Stainless', 'EN24', 'Grade 316', 'Wear plate', 'H13', '6063'] as const
+export const GRADE_SUGGESTIONS = ['304', '316', 'EN24', 'H13', '6063', 'PA6', 'LG2', 'ST52'] as const

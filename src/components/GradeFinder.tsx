@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Search, X } from 'lucide-react'
-import { allGrades, gradeId } from '../data/products'
-
-const SUGGESTIONS = ['304', '316', 'EN24', 'H13', '6063', 'PA6', 'LG2', 'ST52']
+import { allGrades, gradeId, GRADE_SUGGESTIONS } from '../data/products'
 
 export function GradeFinder() {
   const [query, setQuery] = useState('')
@@ -63,7 +61,7 @@ export function GradeFinder() {
 
         {!trimmed && (
           <div className="chip-row" role="group" aria-label="Suggested grades">
-            {SUGGESTIONS.map((suggestion) => (
+            {GRADE_SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"

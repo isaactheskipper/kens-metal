@@ -66,7 +66,7 @@ export default function Home() {
 
         <div className="hero-rail">
           <div className="hero-stat">
-            <b>09</b>
+            <b>{String(products.length).padStart(2, "0")}</b>
             <span>Material families</span>
           </div>
           <div className="hero-stat">
@@ -74,7 +74,7 @@ export default function Home() {
             <span>Stocked grades</span>
           </div>
           <div className="hero-stat">
-            <b>05</b>
+            <b>{String(services.length).padStart(2, "0")}</b>
             <span>In-house services</span>
           </div>
           <div className="hero-stat">

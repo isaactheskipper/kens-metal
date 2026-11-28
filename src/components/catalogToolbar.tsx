@@ -1,4 +1,5 @@
 import { ArrowRight, Search, X } from 'lucide-react'
+import { CATALOG_SUGGESTIONS } from '../data/products'
 
 type CatalogToolbarProps = {
   query: string
@@ -6,8 +7,6 @@ type CatalogToolbarProps = {
   resultCount: number
   onSearch: () => void
 }
-
-const SUGGESTIONS = ['Stainless', 'EN24', 'Grade 316', 'Wear plate', 'H13', '6063']
 
 export function CatalogToolbar({
   query,
@@ -67,7 +66,7 @@ export function CatalogToolbar({
             {resultCount} {resultCount === 1 ? 'family' : 'families'} found
           </p>
           <div className="chip-row" role="group" aria-label="Suggested searches">
-            {SUGGESTIONS.map((suggestion) => (
+            {CATALOG_SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"

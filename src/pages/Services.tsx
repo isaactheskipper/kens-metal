@@ -30,7 +30,7 @@ export default function ServicesPage() {
         title='Five services, one roof'
         lead='Cutting, casting, forging, extrusion and spectrometer analysis — delivered from the same Nairobi facility as the materials themselves.'
         aside={[
-          { label: 'Services', value: '05' },
+          { label: 'Services', value: String(services.length).padStart(2, '0') },
           { label: 'Cutting methods', value: '07' },
           { label: 'Enquiries', value: <Link to="/service-request">Request a service</Link> },
         ]}

@@ -29,11 +29,11 @@ export default function ProductsPage() {
 
       <PageHero
         breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Materials' }]}
-        label='Catalogue / 09 families'
+        label={`Catalogue / ${String(products.length).padStart(2, '0')} families`}
         title='Materials index'
         lead='Nine stock families, verified chemistry, mechanics and available forms for East African industry.'
         aside={[
-          { label: 'Families', value: '09' },
+          { label: 'Families', value: String(products.length).padStart(2, '0') },
           { label: 'Grades indexed', value: allGrades.length },
           { label: 'Tools', value: <Link to="/weight-calculator">Weight calculator</Link> },
           { label: 'Catalogues', value: <Link to="/catalogue">Open catalogues</Link> },

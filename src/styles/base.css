@@ -546,12 +546,6 @@ h4,
   box-shadow: 0 0 0 1px var(--danger);
 }
 
-.field-error {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xxs);
-  color: var(--danger);
-}
-
 .form-grid {
   display: grid;
   gap: 20px;

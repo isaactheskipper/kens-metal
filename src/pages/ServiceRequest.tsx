@@ -68,7 +68,7 @@ export default function ServiceRequest() {
         title='Request a service'
         lead='Tell us what work you need done. Choose the service and process, then describe the material, dimensions and quantity.'
         aside={[
-          { label: 'Services', value: '05' },
+          { label: 'Services', value: String(services.length).padStart(2, '0') },
           { label: 'Sales desk', value: site.contacts.salesMobile[0] },
           { label: 'Material quotes', value: <Link to="/quote">Use the quote form</Link> },
         ]}
