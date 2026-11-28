@@ -117,6 +117,9 @@ export function Footer() {
               <Link to="/quote">Request a quotation</Link>
             </li>
             <li>
+              <Link to="/quote-builder">Smart quote builder</Link>
+            </li>
+            <li>
               <Link to="/weight-calculator">Weight calculator</Link>
             </li>
             <li>

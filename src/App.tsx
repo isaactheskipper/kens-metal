@@ -10,6 +10,7 @@ import ServiceRequest from './pages/ServiceRequest'
 import WeightCalculator from './pages/WeightCalculator'
 import Contact from './pages/Contact'
 import Quote from './pages/Quote'
+import QuoteBuilder from './pages/QuoteBuilder'
 import Catalogue from './pages/Catalogue'
 import NotFound from './pages/NotFound'
 
@@ -27,6 +28,7 @@ const App = () => {
         <Route path="weight-calculator" element={<WeightCalculator />} />
         <Route path="contact" element={<Contact />} />
         <Route path="quote" element={<Quote />} />
+        <Route path="quote-builder" element={<QuoteBuilder />} />
         <Route path="catalogue" element={<Catalogue />} />
         <Route path="*" element={<NotFound />} />
       </Route>

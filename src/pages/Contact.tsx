@@ -156,6 +156,10 @@ export default function ContactPage() {
                 View on Google Maps
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
+              <Link to="/quote-builder" className="link-arrow">
+                Start your project
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
             </div>
             <div className="location-media">
               <img

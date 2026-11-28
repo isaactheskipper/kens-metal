@@ -51,6 +51,10 @@ export default function Home() {
               Nine families of steel, stainless, copper alloys, aluminium and engineering
               plastics — cut, cast and verified for East African industry.
             </p>
+            <Link to="/quote-builder" className="link-arrow">
+              Start your project
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
             <div className="hero-actions">
               <Link to="/quote" className="btn btn-signal">
                 Request a quote

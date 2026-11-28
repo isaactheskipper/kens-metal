@@ -134,6 +134,10 @@ export default function ServicesPage() {
             <span className="mono-label">Engineering tools</span>
             <h2>Estimate material weight</h2>
             <p>Use the weight calculator for round, square, flat, hollow and hexagon sections before requesting a quote.</p>
+            <Link to="/quote-builder" className="link-arrow">
+              Start your project
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
           </div>
           <Link to="/weight-calculator" className="btn btn-outline">
             Open weight calculator

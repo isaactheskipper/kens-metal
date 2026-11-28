@@ -61,6 +61,10 @@ export default function QuotePage() {
                   </a>
                 </div>
                 <div className="quote-support-links">
+                  <Link to="/quote-builder" className="link-arrow">
+                    Build a project request
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
                   <Link to="/weight-calculator" className="link-arrow">
                     Estimate weight first
                     <ArrowUpRight size={14} aria-hidden="true" />

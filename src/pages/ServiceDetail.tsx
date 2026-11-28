@@ -61,6 +61,10 @@ export default function ServiceDetail() {
                 Call the sales desk
                 <Phone size={14} aria-hidden="true" />
               </a>
+              <Link to={`/quote-builder?type=${service.slug}`} className="link-arrow">
+                Start your project
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
             </div>
 
             {service.subsections && (
