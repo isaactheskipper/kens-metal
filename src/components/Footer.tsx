@@ -120,6 +120,9 @@ export function Footer() {
               <Link to="/weight-calculator">Weight calculator</Link>
             </li>
             <li>
+              <Link to="/catalogue">Product catalogues</Link>
+            </li>
+            <li>
               <a href={site.officialSite} target="_blank" rel="noreferrer">
                 Official website
               </a>

@@ -3,7 +3,7 @@ import { PageHero } from '../components/PageHero'
 import { CtaBand } from '../components/CtaBand'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Mail, Phone } from 'lucide-react'
-import { site, telHref, whatsappHref } from '../data/site'
+import { site, telHref, whatsappHref, mailtoHref } from '../data/site'
 
 export default function ContactPage() {
   return (
@@ -78,7 +78,7 @@ export default function ContactPage() {
                   <Phone size={18} aria-hidden="true" />
                   {site.contacts.salesMobile[1]}
                 </a>
-                <a href={`mailto:${site.contacts.salesEmail}`}>
+                <a href={mailtoHref(site.contacts.salesEmail, 'Website enquiry')}>
                   <Mail size={18} aria-hidden="true" />
                   {site.contacts.salesEmail}
                 </a>

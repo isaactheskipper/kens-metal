@@ -35,6 +35,7 @@ export default function ProductsPage() {
           { label: 'Families', value: '09' },
           { label: 'Grades indexed', value: allGrades.length },
           { label: 'Tools', value: <Link to="/weight-calculator">Weight calculator</Link> },
+          { label: 'Catalogues', value: <Link to="/catalogue">Open catalogues</Link> },
           { label: 'Enquiries', value: <Link to="/quote">Request a quote</Link> },
         ]}
       />

@@ -159,28 +159,61 @@ export const products: ProductCategory[] = [
         summary:
           'A medium-tensile unalloyed medium carbon steel supplied black hot rolled or normalised. Good weldability, machinability, strength and impact properties. Can be heat treated for surface hardness and moderate wear resistance.',
         applications: ['Motor and dynamo shafts', 'Crankshafts and connecting rods', 'Axles and brackets', 'Railway couplings'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.36 - 0.44 %" },
+        { label: "Silicon", value: "0.10 - 0.40 %" },
+        { label: "Manganese", value: "0.60 - 1.00 %" },
+        { label: "Sulphur", value: "0.05 % max" },
+        { label: "Phosphorus", value: "0.05 % max" },
+      ],},
       {
         name: 'EN9',
         standard: 'AISI 1055 · DIN CK55',
         summary:
           'A higher-carbon steel that can be flame or induction hardened for high surface hardness and excellent wear resistance. Suited to components where abrasion resistance matters more than toughness.',
         applications: ['Sprockets and small gears', 'Keys and cams', 'Machine tools', 'Grinding balls and ball race rings'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.50 - 0.60 %" },
+        { label: "Silicon", value: "0.10 - 0.40 %" },
+        { label: "Manganese", value: "0.50 - 0.90 %" },
+        { label: "Sulphur", value: "0.05 % max" },
+        { label: "Phosphorus", value: "0.05 % max" },
+      ],},
       {
         name: 'EN19',
         standard: 'AISI 4140 · DIN 42CrMo4',
         summary:
           'A high-quality alloy steel combining tensile strength with good ductility and shock resistance. The grade lends itself to applications where strength is the primary consideration.',
         applications: ['Engine gearboxes', 'High-tensile bolts and studs', 'Propeller shaft joints', 'Oil & gas components'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.36 - 0.44 %" },
+        { label: "Silicon", value: "0.10 - 0.35 %" },
+        { label: "Manganese", value: "0.70 - 1.00 %" },
+        { label: "Chromium", value: "0.90 - 1.20 %" },
+        { label: "Molybdenum", value: "0.25 - 0.35 %" },
+        { label: "Sulphur", value: "0.035 % max" },
+        { label: "Phosphorus", value: "0.040 % max" },
+      ],},
       {
         name: 'EN24',
         standard: 'AISI 4340 · DIN 35CrNiMo6',
         summary:
           'A high-tensile alloy steel usually supplied machinable in the “T” condition. Combines tensile strength, shock resistance, good ductility and wear resistance.',
         applications: ['Differential shafts', 'Connecting rods and push rods', 'Axles and pinion sleeves', 'Power transmission gears'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.36 - 0.44 %" },
+        { label: "Silicon", value: "0.10 - 0.35 %" },
+        { label: "Manganese", value: "0.45 - 0.70 %" },
+        { label: "Nickel", value: "1.30 - 1.70 %" },
+        { label: "Chromium", value: "1.00 - 1.40 %" },
+        { label: "Molybdenum", value: "0.20 - 0.35 %" },
+        { label: "Sulphur", value: "0.035 % max" },
+        { label: "Phosphorus", value: "0.040 % max" },
+      ],},
     ],
     applications: [
       'Shafts & axles',
@@ -210,13 +243,33 @@ export const products: ProductCategory[] = [
         summary:
           'A high-carbon abrasive-resistant alloy steel plate. Hardens under impacts and offers good resistance to sliding and impact abrasion, making it suitable for high-impact or high-abrasion applications.',
         applications: ['Dump truck bottoms and sides', 'Chute and dryer liners', 'Gravel crushers', 'Vibrating conveyors'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.15 %" },
+        { label: "Manganese", value: "1.30 %" },
+        { label: "Silicon", value: "0.40 %" },
+        { label: "Sulphur", value: "0.015 %" },
+        { label: "Phosphorus", value: "0.030 %" },
+        { label: "Nickel", value: "0.20 %" },
+        { label: "Chromium", value: "0.30 %" },
+        { label: "Molybdenum", value: "0.03 %" },
+        { label: "Vanadium", value: "0.08 %" },
+        { label: "Boron", value: "0.005 %" },
+        { label: "Niobium", value: "0.05 %" },
+      ],},
       {
         name: 'Overlay Plates',
         summary:
           'Mild steel plate overlaid by bulk welding with a chromium carbide alloy layer — very hard carbides in an iron matrix. Suited to high-stress severe abrasion with moderate impact and heat resistance. Can be cut, formed, rolled and welded.',
         applications: ['Dump truck bodies', 'Crusher liners', 'Tree and stone cutter blades', 'Chutes and hoppers'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "3.5 %" },
+        { label: "Manganese", value: "1.1 %" },
+        { label: "Silicon", value: "0.8 %" },
+        { label: "Chromium", value: "18.0 %" },
+        { label: "Surface hardness", value: "HRC 54-57" },
+      ],},
     ],
     applications: [
       'Mining & quarrying',
@@ -246,28 +299,60 @@ export const products: ProductCategory[] = [
         summary:
           'Excellent weldability and a uniform, harder case after carburising. Offers a good balance of toughness, strength and ductility, with improved machining characteristics and Brinell hardness in the hot-rolled condition.',
         applications: ['Nuts, bolts and chains', 'Hinges and machinery parts', 'Pipes and general fabrication', 'Carburised components'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.16 - 0.24 %" },
+        { label: "Silicon", value: "0.10 - 0.40 %" },
+        { label: "Manganese", value: "0.50 - 0.90 %" },
+        { label: "Sulphur", value: "0.05 % max" },
+        { label: "Phosphorus", value: "0.05 % max" },
+      ],},
       {
         name: 'Structural Steel',
         standard: 'ASTM A36 / S235JR',
         summary:
           'An adaptable structural product combining good welding properties with guaranteed strengths. Favoured where strength must be maximised while weight is minimised.',
         applications: ['Buildings and factories', 'Bridges and road barriers', 'Train tracks', 'Shopping malls and offices'],
-      },
+      
+      specs: [
+        { label: "Listed grade", value: "S235 (ASTM A36/235SJR)" },
+        { label: "Carbon", value: "0.22 % max" },
+        { label: "Manganese", value: "1.60 % max" },
+        { label: "Phosphorus", value: "0.05 % max" },
+        { label: "Sulphur", value: "0.05 % max" },
+        { label: "Silicon", value: "0.05 % max" },
+      ],},
       {
         name: 'Seamless Steel Pipe',
         standard: 'ASTM A106 Grade B',
         summary:
           'Seamless pipe and fittings made from a solid round billet, heated and formed into a hollow tube. Available in Sch 20, Sch 40, Sch 80 and Sch 160.',
         applications: ['Oil and gas refineries', 'Power plants and boilers', 'Petrochemical plant', 'Water and drainage lines'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.30 % max" },
+        { label: "Manganese", value: "0.29 - 1.06 %" },
+        { label: "Phosphorus", value: "0.05 %" },
+        { label: "Sulphur", value: "0.06 % max" },
+        { label: "Silicon", value: "0.10 % max" },
+        { label: "Chromium", value: "0.40 %" },
+        { label: "Molybdenum", value: "0.15 %" },
+        { label: "Nickel", value: "0.40 %" },
+      ],},
       {
         name: 'Hollow Bar',
         standard: 'ST52 carbon steel',
         summary:
           'Suitable for a wide variety of general engineering purposes wherever a circular component is being manufactured — from a plain bush to a complex precision part.',
         applications: ['Bushes and cylinders', 'Piston rods and rams', 'Shafts and couplings', 'Agricultural and mining equipment'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.22 %" },
+        { label: "Manganese", value: "1.60 %" },
+        { label: "Sulphur", value: "0.05 %" },
+        { label: "Phosphorus", value: "0.05 %" },
+        { label: "Silicon", value: "0.55 %" },
+      ],},
     ],
     applications: [
       'Structural frames',
@@ -297,7 +382,15 @@ export const products: ProductCategory[] = [
           'A pearlitic grey iron with a good combination of strength and wear resistance, good machinability and excellent surface finish. Excellent noise and vibration damping and thermal conductivity. Not recommended for hardening or heat treatment.',
         applications: ['Gears, pulleys and cams', 'Plungers and inking rollers', 'Machine bases and frames', 'Maintenance items'],
         forms: ['Round bars'],
-      },
+      
+      specs: [
+        { label: "Total carbon", value: "3.35 %" },
+        { label: "Silicon", value: "2.50 %" },
+        { label: "Sulphur", value: "0.01 %" },
+        { label: "Phosphorus", value: "0.70 %" },
+        { label: "Manganese", value: "0.55 %" },
+        { label: "Balance", value: "Iron" },
+      ],},
       {
         name: 'Ductile Cast Iron Bars',
         standard: 'FE 55006',
@@ -305,7 +398,14 @@ export const products: ProductCategory[] = [
           'Higher wear resistance and strength than FC 300, with improved heat-treatment response. Can be oil quenched and hardened to a minimum of 50 Rc on the outer skin, and responds well to conventional surface hardening.',
         applications: ['Gear blanks and pulleys', 'Bushes and spacers', 'Pistons and glands', 'Valve bodies and manifold blocks'],
         forms: ['Round bars'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "3.40 - 3.85 %" },
+        { label: "Silicon", value: "2.30 - 3.10 %" },
+        { label: "Manganese", value: "0.10 - 0.30 %" },
+        { label: "Sulphur", value: "0.02 % max" },
+        { label: "Phosphorus", value: "0.10 % max" },
+      ],},
     ],
     applications: [
       'Gears & pulleys',
@@ -335,21 +435,56 @@ export const products: ProductCategory[] = [
         summary:
           'An air-hardening, high-carbon, high-chromium tool steel with high wear and abrasion resistance. Heat treatable to 55–62 HRC and machinable in the annealed condition. Shows little distortion on correct hardening.',
         applications: ['Fine blanking and press tools', 'Punches, dies and shear blades', 'Granulating and slitting knives', 'Cold extrusion and deep drawing tools'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "1.40 - 1.60 %" },
+        { label: "Manganese", value: "0.60 %" },
+        { label: "Silicon", value: "0.60 %" },
+        { label: "Cobalt", value: "1.00 %" },
+        { label: "Chromium", value: "11.00 - 13.00 %" },
+        { label: "Molybdenum", value: "0.70 - 1.20 %" },
+        { label: "Vanadium", value: "0.90 - 1.10 %" },
+        { label: "Phosphorus", value: "0.03 %" },
+        { label: "Nickel", value: "0.30 %" },
+        { label: "Copper", value: "0.25 %" },
+        { label: "Sulphur", value: "0.03 %" },
+      ],},
       {
         name: 'Plastic Mould Tool Steel',
         standard: 'P20 · DIN 1.2311',
         summary:
           'A pre-hardened mould steel supplied at 280–325 BHN, requiring no further heat treatment. Machines into complex, large dies and takes a good polish. May be nitrided to increase surface hardness.',
         applications: ['Pressing tools', 'Injection moulding tools', 'Large moulds and dies', 'Hard chrome plated tooling'],
-      },
+      
+      specs: [
+        { label: "Carbon", value: "0.30 - 0.40 %" },
+        { label: "Manganese", value: "0.70 - 1.50 %" },
+        { label: "Silicon", value: "0.20 - 0.80 %" },
+        { label: "Chromium", value: "1.40 - 2.00 %" },
+        { label: "Molybdenum", value: "0.20 - 0.45 %" },
+        { label: "Copper", value: "0.25 %" },
+        { label: "Phosphorus", value: "0.03 %" },
+        { label: "Sulphur", value: "0.03 %" },
+      ],},
       {
         name: 'Hot Work Tool Steel',
         standard: 'H13 · AISI H13',
         summary:
           'A chromium hot-work steel with an excellent combination of high toughness and fatigue resistance. Good strength, wear resistance and thermal shock resistance, with tolerance for a degree of water cooling in service.',
         applications: ['Hot forging and pressing dies', 'Extrusion dies, mandrels and punches', 'Hot shear blades', 'Stamping dies and plastic moulds'],
-      },
+      
+      specs: [
+        { label: "Chromium", value: "4.75 - 5.50 %" },
+        { label: "Molybdenum", value: "1.10 - 1.75 %" },
+        { label: "Silicon", value: "0.80 - 1.20 %" },
+        { label: "Vanadium", value: "0.80 - 1.20 %" },
+        { label: "Carbon", value: "0.32 - 0.45 %" },
+        { label: "Nickel", value: "0.03 %" },
+        { label: "Copper", value: "0.25 %" },
+        { label: "Manganese", value: "0.20 - 0.50 %" },
+        { label: "Phosphorus", value: "0.03 %" },
+        { label: "Sulphur", value: "0.03 %" },
+      ],},
     ],
     applications: [
       'Press tools & dies',
@@ -380,7 +515,16 @@ export const products: ProductCategory[] = [
           'A low-to-medium strength alloy that can create complex shapes and sections. Good corrosion resistance, high surface finish and easy anodising. Commonly called the architectural alloy and normally used in intricate extrusions.',
         applications: ['Window frames, doors and roofs', 'Hand railing and furniture', 'Sign frames and shop fittings', 'Irrigation tubing'],
         forms: ['Round rods', 'Flats', 'Angles'],
-      },
+      
+      specs: [
+        { label: "Manganese", value: "0.00 - 0.10 %" },
+        { label: "Iron", value: "0.00 - 0.35 %" },
+        { label: "Magnesium", value: "0.45 - 0.90 %" },
+        { label: "Silicon", value: "0.20 - 0.60 %" },
+        { label: "Zinc", value: "0.00 - 0.10 %" },
+        { label: "Copper", value: "0.00 - 0.10 %" },
+        { label: "Aluminium", value: "Balance" },
+      ],},
       {
         name: 'Aluminium 1050',
         standard: 'AA 1050',
@@ -388,7 +532,17 @@ export const products: ProductCategory[] = [
           'A popular grade for general sheet metal work where moderate strength is required. Excellent corrosion resistance, high ductility and a highly reflective finish. Can be strengthened by cold working, not heat treatment.',
         applications: ['Chemical process equipment', 'Food industry containers', 'Architectural flashings', 'Lamp reflectors and cable sheathing'],
         forms: ['Sheet'],
-      },
+      
+      specs: [
+        { label: "Copper", value: "0 - 0.05 %" },
+        { label: "Magnesium", value: "0 - 0.05 %" },
+        { label: "Silicon", value: "0 - 0.25 %" },
+        { label: "Iron", value: "0 - 0.40 %" },
+        { label: "Manganese", value: "0 - 0.05 %" },
+        { label: "Zinc", value: "0 - 0.07 %" },
+        { label: "Titanium", value: "0 - 0.05 %" },
+        { label: "Aluminium", value: "Balance" },
+      ],},
       {
         name: 'Aluminium 7075',
         standard: 'AA 7075',
@@ -396,7 +550,19 @@ export const products: ProductCategory[] = [
           'A zinc-alloyed aluminium with strength comparable to many steels, good fatigue strength and average machinability. High hardness and strength, but poor weldability and corrosion resistance.',
         applications: ['Aircraft and aerospace', 'Rock climbing equipment', 'Bicycle components', 'Hang glider airframes'],
         forms: ['Flats', 'Round rods'],
-      },
+      
+      specs: [
+        { label: "Silicon", value: "0.40 % max" },
+        { label: "Iron", value: "0.50 % max" },
+        { label: "Copper", value: "1.2 - 2.0 %" },
+        { label: "Manganese", value: "0.30 % max" },
+        { label: "Magnesium", value: "2.1 - 2.9 %" },
+        { label: "Chromium", value: "0.18 - 0.28 %" },
+        { label: "Zinc", value: "5.1 - 6.1 %" },
+        { label: "Titanium", value: "0.15 % max" },
+        { label: "Others", value: "0.15 % max" },
+        { label: "Aluminium", value: "Remainder" },
+      ],},
     ],
     applications: [
       'Architectural profiles',
@@ -474,7 +640,10 @@ export const products: ProductCategory[] = [
           'Excellent electrical and thermal conductivity, good strength, formability and corrosion resistance. Soft and malleable, with a freshly exposed pink or peach surface. Readily soldered, brazed and welded.',
         applications: ['Electrical wiring and busbars', 'Earth rods and electrodes', 'Bushes and connectors', 'Thermal conductors'],
         forms: ['Rods', 'Sheets', 'Plates', 'Tubes', 'Busbars / flats'],
-      },
+      
+      specs: [
+        { label: "Copper", value: "99.99 %" },
+      ],},
       {
         name: 'Bronze LG2',
         standard: 'Tin bronze',
@@ -482,7 +651,13 @@ export const products: ProductCategory[] = [
           'A general-purpose bronze with a dull-gold colour, harder than copper. Corrosion resistant to seawater and steam at temperatures up to 270 °C, with low metal-on-metal friction.',
         applications: ['Bushings and bearings', 'Marine hardware', 'Sculptures and medals', 'Musical instruments'],
         forms: ['Rods', 'Hollow bars'],
-      },
+      
+      specs: [
+        { label: "Tin", value: "4 - 6 %" },
+        { label: "Zinc", value: "4 - 6 %" },
+        { label: "Lead", value: "4 - 6 %" },
+        { label: "Copper", value: "Balance" },
+      ],},
       {
         name: 'Aluminium Bronze AB2',
         standard: 'AB2',
@@ -490,7 +665,13 @@ export const products: ProductCategory[] = [
           'A bronze with aluminium as the main alloying addition. Increased strength combined with excellent resistance to corrosion and wear. Suitable for demanding industrial and marine service.',
         applications: ['Plastic mould tools', 'Propellers and heavy-duty pumps', 'Petrochemical engineering', 'Non-sparking tools'],
         forms: ['Rods', 'Hollow bars'],
-      },
+      
+      specs: [
+        { label: "Aluminium", value: "8.5 - 10.5 %" },
+        { label: "Iron", value: "3.5 - 5.5 %" },
+        { label: "Nickel", value: "4.5 - 6.5 %" },
+        { label: "Copper", value: "Balance" },
+      ],},
       {
         name: 'Phosphor Bronze PB1',
         standard: 'PB1',
@@ -498,7 +679,12 @@ export const products: ProductCategory[] = [
           'A tin bronze with phosphorus. Notable for toughness, strength, low coefficient of friction, high fatigue resistance and fine grain. Phosphorus raises strength and wear resistance.',
         applications: ['Bushings and bearing material', 'Springs and washers', 'Bellows and electrical products', 'Corrosion-resistant equipment'],
         forms: ['Rods', 'Hollow bars'],
-      },
+      
+      specs: [
+        { label: "Copper", value: "Balance" },
+        { label: "Tin", value: "8 - 10 %" },
+        { label: "Phosphorus", value: "0.5 % min" },
+      ],},
       {
         name: 'Brass',
         standard: 'CuZn',
@@ -506,7 +692,12 @@ export const products: ProductCategory[] = [
           'Copper alloyed with zinc. Increased zinc improves strength and ductility, with colour ranging from red to yellow. Highly workable, durable and resistant to corrosion.',
         applications: ['Nuts, washers and bolts', 'Musical instruments', 'Decorative architectural work', 'Fittings and fasteners'],
         forms: ['Rods', 'Round tubes', 'Sheets', 'Plates', 'Flats', 'T sections'],
-      },
+      
+      specs: [
+        { label: "Copper", value: "58 - 62 %" },
+        { label: "Lead", value: "1 - 3 %" },
+        { label: "Zinc", value: "37 - 42 %" },
+      ],},
     ],
     applications: [
       'Electrical conductors',
