@@ -426,6 +426,7 @@ h4,
 .link-arrow {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 8px;
   font-family: var(--font-display);
   font-size: var(--fs-small);

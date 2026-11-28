@@ -14,7 +14,8 @@ export default function ProductsPage() {
   const filtered = useMemo(() => filterProducts(products, query), [query])
 
   const handleSearch = () => {
-    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    resultsRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   }
 
   return (

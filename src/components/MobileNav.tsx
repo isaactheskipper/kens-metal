@@ -24,7 +24,8 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
     if (!open) return
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeRef.current?.focus()
+    // Wait for the visibility transition before moving focus into the drawer.
+    const focusId = window.setTimeout(() => closeRef.current?.focus(), 0)
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') handleClose()
@@ -59,6 +60,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPointer)
     return () => {
+      window.clearTimeout(focusId)
       document.body.style.overflow = previous
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPointer)

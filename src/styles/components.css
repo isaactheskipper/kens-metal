@@ -453,6 +453,8 @@
 }
 
 .mobile-nav-head {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -467,6 +469,8 @@
 }
 
 .mobile-close {
+  position: relative;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1094,8 +1098,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-chip);
   font-family: var(--font-mono);
@@ -1896,5 +1900,51 @@
 
   .tool-band .btn {
     width: 100%;
+  }
+}
+
+/* ---------- Touch targets (mobile) ---------- */
+@media (max-width: 620px) {
+  .brand,
+  .utility-meta a,
+  .breadcrumbs a,
+  .channel-links a,
+  .quote-support-contact a,
+  .calc-result-list a,
+  .footer-social a {
+    min-height: 44px;
+  }
+
+  .brand,
+  .utility-meta a,
+  .breadcrumbs a,
+  .quote-support-contact a,
+  .calc-result-list a {
+    align-items: center;
+  }
+
+  .utility-meta a,
+  .breadcrumbs a {
+    display: inline-flex;
+  }
+
+  .channel-links a,
+  .grade-link {
+    align-items: center;
+  }
+
+  .grade-link {
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  .calc-result-list dd a,
+  .page-hero-aside a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .page-hero-aside a {
+    min-height: 44px;
   }
 }

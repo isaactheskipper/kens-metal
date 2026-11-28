@@ -105,7 +105,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="quality">
         <div className="container">
           <span className="mono-label">Quality &amp; certification</span>
           <h2 style={{ margin: '16px 0 32px' }}>{site.iso}</h2>
