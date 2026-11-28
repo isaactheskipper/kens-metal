@@ -32,9 +32,14 @@ export function SEO({ title, description, path = '/', image = '/images/hero-1400
     setMeta('meta[property="og:image"]', 'property', 'og:image', `${SITE_URL}${image}`)
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle)
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description)
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', `${SITE_URL}${image}`)
     setMeta('meta[name="robots"]', 'name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow')
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (noIndex) {
+      canonical?.remove()
+      return
+    }
     if (!canonical) {
       canonical = document.createElement('link')
       canonical.rel = 'canonical'

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://isaactheskipper.github.io/kens-metal/sitemap.xml
