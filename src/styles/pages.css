@@ -416,6 +416,10 @@
   border-top: 1px solid var(--line-strong);
 }
 
+.service-row-mobile-link {
+  display: none;
+}
+
 .service-row {
   display: grid;
   grid-template-columns: 52px minmax(0, 0.95fr) minmax(0, 1.3fr) auto;
@@ -1460,7 +1464,15 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .service-row {
+    position: relative;
     grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .service-row-mobile-link {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
   }
 
   .service-row-arrow {

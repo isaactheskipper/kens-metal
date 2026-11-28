@@ -12,11 +12,13 @@ type MobileNavProps = {
 
 export function MobileNav({ open, onClose }: MobileNavProps) {
   const [section, setSection] = useState<'products' | 'services' | null>(null)
+  const [openSub, setOpenSub] = useState<string | null>(null)
   const { pathname } = useLocation()
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const handleClose = useCallback(() => {
     setSection(null)
+    setOpenSub(null)
     onClose()
   }, [onClose])
 
@@ -70,7 +72,10 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
   useEffect(() => {
     if (open) return
     // Reset accordions after the menu closes so reopening always starts collapsed.
-    const id = window.setTimeout(() => setSection(null), 0)
+    const id = window.setTimeout(() => {
+      setSection(null)
+      setOpenSub(null)
+    }, 0)
     return () => window.clearTimeout(id)
   }, [open])
 
@@ -138,16 +143,35 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
               </Link>
               {services.map((service) => (
                 <div className="mobile-service-group" key={service.slug}>
-                  <Link
-                    to={`/services/${service.slug}`}
-                    className="mobile-sub-link"
-                    onClick={handleClose}
-                  >
-                    <span className="mobile-sub-index">{service.index}</span>
-                    {service.label}
-                  </Link>
+                  <div className="mobile-service-head">
+                    <Link
+                      to={`/services/${service.slug}`}
+                      className="mobile-sub-link"
+                      onClick={handleClose}
+                    >
+                      <span className="mobile-sub-index">{service.index}</span>
+                      {service.label}
+                    </Link>
+                    {service.subsections && (
+                      <button
+                        type="button"
+                        className={`mobile-nested-toggle${openSub === service.slug ? ' is-open' : ''}`}
+                        aria-expanded={openSub === service.slug}
+                        aria-controls={`mobile-sub-${service.slug}`}
+                        aria-label={`${openSub === service.slug ? 'Hide' : 'Show'} ${service.label} processes`}
+                        onClick={() =>
+                          setOpenSub((current) => (current === service.slug ? null : service.slug))
+                        }
+                      >
+                        <ChevronDown size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                   {service.subsections && (
-                    <div className="mobile-nested">
+                    <div
+                      id={`mobile-sub-${service.slug}`}
+                      className={`mobile-nested${openSub === service.slug ? ' is-open' : ''}`}
+                    >
                       {service.subsections.map((item) => (
                         <Link
                           key={item.slug}

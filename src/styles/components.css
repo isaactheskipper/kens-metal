@@ -1292,6 +1292,7 @@
 
   .menu-toggle {
     display: inline-flex;
+    border-radius: var(--radius-md);
   }
 
   .header-quote {
@@ -1516,10 +1517,45 @@
   border-top: 1px solid rgba(242, 239, 231, 0.08);
 }
 
+.mobile-service-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-service-head .mobile-sub-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-nested-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--on-dark-muted);
+}
+
+.mobile-nested-toggle svg {
+  transition: transform var(--dur) var(--ease);
+}
+
+.mobile-nested-toggle.is-open svg {
+  transform: rotate(180deg);
+  color: var(--signal-bright);
+}
+
 .mobile-nested {
-  display: grid;
+  display: none;
   gap: 2px;
   padding: 0 0 12px 34px;
+}
+
+.mobile-nested.is-open {
+  display: grid;
 }
 
 .mobile-nested a {

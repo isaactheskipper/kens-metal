@@ -195,6 +195,11 @@ export default function Home() {
           <div className="service-rows">
             {services.map((service) => (
               <div key={service.slug} className="service-row">
+                <Link
+                  to={`/services/${service.slug}`}
+                  className="service-row-mobile-link"
+                  aria-label={`View ${service.title} services`}
+                />
                 <span className="service-row-index">{service.index}</span>
                 <div>
                   <h3>{service.title}</h3>
