@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /kens-metal/dashboard/
 
 Sitemap: https://isaactheskipper.github.io/kens-metal/sitemap.xml

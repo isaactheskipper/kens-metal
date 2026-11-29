@@ -1,10 +1,10 @@
 import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Upload, X } from 'lucide-react'
-import { SEO } from '../components/SEO'
-import { PageHero } from '../components/PageHero'
-import { Picture } from '../components/Picture'
-import { QuoteSummary } from '../components/QuoteSummary'
+import { SEO } from '../components/SEO.tsx'
+import { PageHero } from '../components/PageHero.tsx'
+import { Picture } from '../components/Picture.tsx'
+import { QuoteSummary } from '../components/QuoteSummary.tsx'
 import {
   PROJECT_TYPES,
   STEPS,
@@ -15,16 +15,19 @@ import {
   TIMELINE_OPTIONS,
   METHOD_LABELS,
   QUOTE_WHATSAPP,
-} from '../data/quoteBuilder'
-import { createRequestReference, buildQuoteWhatsappUrl, buildShareText } from '../utils/quoteBuilder'
-import { downloadProjectRequest, generateProjectRequestPdf, pdfFileName } from '../utils/projectRequestPdf'
+} from '../data/quoteBuilder.ts'
+import { createRequestReference, buildQuoteWhatsappUrl, buildShareText, sectionRows, projectLabel } from '../utils/quoteBuilder.ts'
+import { submitEnquiry } from '../dashboard/api.ts'
+import { backendMode } from '../dashboard/config.ts'
+import { blobToBase64 } from '../dashboard/devStore.ts'
+import { downloadProjectRequest, generateProjectRequestPdf, pdfFileName } from '../utils/projectRequestPdf.ts'
 import {
   formatFileSize,
   initialQuoteState,
   validateFiles,
   validateStep,
   type QuoteState,
-} from '../utils/quoteBuilder'
+} from '../utils/quoteBuilder.ts'
 
 type FieldProps = {
   id: string
@@ -117,6 +120,13 @@ export default function QuoteBuilder() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [fileError, setFileError] = useState<string | null>(null)
   const [reference] = useState(() => createRequestReference())
+  const [clientRequestId] = useState(() => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+    return `qb-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  })
+  const [submitting, setSubmitting] = useState(false)
+  const [submissionResult, setSubmissionResult] = useState<{ reference: string; warnings: string[] } | null>(null)
+  const [submissionError, setSubmissionError] = useState<string | null>(null)
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [pdfKey, setPdfKey] = useState<string | null>(null)
@@ -299,6 +309,47 @@ export default function QuoteBuilder() {
       tone: 'info',
       showWaLink: true,
     })
+  }
+
+  const submitToDashboard = async () => {
+    if (submitting || submissionResult) return
+    setSubmitting(true)
+    setSubmissionError(null)
+    try {
+      const doc = pdfBlob ? null : await generateProjectRequestPdf({ state, files, reference, prepared: new Date() })
+      const blob = doc ? doc.output('blob') : pdfBlob!
+      if (doc) applyPdf(doc)
+      const attachments = await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        base64: await blobToBase64(file),
+      })))
+      const result = await submitEnquiry({
+        clientRequestId,
+        projectType: state.projectType,
+        projectLabel: projectLabel(state),
+        title: state.title,
+        description: [state.details, state.notes].map((value) => value.trim()).filter(Boolean).join('\n'),
+        specifications: sectionRows(state, files).map(([label, value]) => ({ label, value })),
+        customerName: state.name,
+        phone: state.phone,
+        email: state.email,
+        company: state.company,
+        location: [state.country, state.county, state.town, state.siteLocation]
+          .map((value) => value.trim()).filter(Boolean).join(', '),
+        urgent: state.urgent,
+        files: attachments,
+        pdf: { filename: pdfFileName(reference), base64: await blobToBase64(blob) },
+      })
+      setSubmissionResult(result)
+    } catch (caught) {
+      setSubmissionError(caught instanceof Error
+        ? caught.message
+        : 'Your request could not be submitted. Your details are still on this page — please try again or use WhatsApp.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -501,6 +552,36 @@ export default function QuoteBuilder() {
                           <span className='field-label'>Reference files</span>
                           <ul>{files.map((file, index) => <li key={`${file.name}-${index}`}>{file.name} ({formatFileSize(file.size)})</li>)}</ul>
                         </div>
+                      )}
+                    </div>
+                    <div className='qb-submit qb-dashboard-submit'>
+                      <h3>Enquiry desk</h3>
+                      {backendMode === 'unconfigured' ? (
+                        <p className='qb-note'>
+                          The enquiry system is not configured for this deployment. You can still
+                          generate your PDF and send the request to the sales desk on WhatsApp.
+                        </p>
+                      ) : (
+                        <>
+                          <p className='qb-note'>
+                            Store this request for the Kens Metal sales desk. The WhatsApp option
+                            below remains available and is separate.
+                          </p>
+                          {backendMode === 'dev' && (
+                            <p className='qb-note'>Development mode: this request is stored only in this browser.</p>
+                          )}
+                          {submissionError && <p className='qb-error' role='alert'>{submissionError}</p>}
+                          {submissionResult ? (
+                            <p className='qb-status' role='status'>
+                              Request received. Your reference is <strong>{submissionResult.reference}</strong>.
+                              {submissionResult.warnings.length > 0 && ` ${submissionResult.warnings.join(' ')}`}
+                            </p>
+                          ) : (
+                            <button type='button' className='btn btn-outline btn-block' onClick={submitToDashboard} disabled={submitting}>
+                              {submitting ? 'Submitting your request…' : 'Submit enquiry to Kens Metal'}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                     <div className='qb-submit'>

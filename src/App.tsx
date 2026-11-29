@@ -1,22 +1,40 @@
 import { Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
-import Home from './pages/Home'
-import About from './pages/About'
-import Products from './pages/Products'
-import ProductDetail from './pages/ProductDetail'
-import Services from './pages/Services'
-import ServiceDetail from './pages/ServiceDetail'
-import ServiceRequest from './pages/ServiceRequest'
-import WeightCalculator from './pages/WeightCalculator'
-import Contact from './pages/Contact'
-import Quote from './pages/Quote'
-import QuoteBuilder from './pages/QuoteBuilder'
-import Catalogue from './pages/Catalogue'
-import NotFound from './pages/NotFound'
+import { Layout } from './components/Layout.tsx'
+import Home from './pages/Home.tsx'
+import About from './pages/About.tsx'
+import Products from './pages/Products.tsx'
+import ProductDetail from './pages/ProductDetail.tsx'
+import Services from './pages/Services.tsx'
+import ServiceDetail from './pages/ServiceDetail.tsx'
+import ServiceRequest from './pages/ServiceRequest.tsx'
+import WeightCalculator from './pages/WeightCalculator.tsx'
+import Contact from './pages/Contact.tsx'
+import Quote from './pages/Quote.tsx'
+import QuoteBuilder from './pages/QuoteBuilder.tsx'
+import Catalogue from './pages/Catalogue.tsx'
+import NotFound from './pages/NotFound.tsx'
+import { RequireAuth } from './dashboard/RequireAuth.tsx'
+import { DashboardLayout } from './dashboard/components/DashboardLayout.tsx'
+import Login from './dashboard/pages/Login.tsx'
+import Overview from './dashboard/pages/Overview.tsx'
+import Enquiries from './dashboard/pages/Enquiries.tsx'
+import EnquiryDetail from './dashboard/pages/EnquiryDetail.tsx'
+import FollowUps from './dashboard/pages/FollowUps.tsx'
+import Settings from './dashboard/pages/Settings.tsx'
+import DashboardNotFound from './dashboard/pages/DashboardNotFound.tsx'
 
 const App = () => {
   return (
     <Routes>
+      <Route path="dashboard/login" element={<Login />} />
+      <Route path="dashboard" element={<RequireAuth><DashboardLayout /></RequireAuth>}>
+        <Route index element={<Overview />} />
+        <Route path="enquiries" element={<Enquiries />} />
+        <Route path="enquiries/:reference" element={<EnquiryDetail />} />
+        <Route path="follow-ups" element={<FollowUps />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<DashboardNotFound />} />
+      </Route>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
