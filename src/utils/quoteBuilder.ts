@@ -170,23 +170,71 @@ export function sectionRows(state: QuoteState, files: File[]) {
   return rows
 }
 
-/** Short WhatsApp handoff message; the PDF carries the full specification. */
-export function buildWhatsappMessage(state: QuoteState, reference: string, hasAttachments: boolean) {
+function specificationSummary(state: QuoteState) {
+  const parts: string[] = []
+  const add = (label: string, value: string) => {
+    const cleaned = clean(value)
+    if (cleaned) parts.push(`${label}: ${cleaned}`)
+  }
+  if (hasSpec(state, 'method')) add('Preferred process', state.method)
+  const dimensions = [state.width, state.height, state.length, state.thickness].map(clean).filter(Boolean)
+  if (dimensions.length) parts.push(`Dimensions: ${dimensions.join(' × ')} mm`)
+  if (hasSpec(state, 'material')) add('Material', state.material)
+  if (hasSpec(state, 'finish')) add('Finish', state.finish)
+  if (clean(state.installation)) parts.push(`Installation: ${clean(state.installation)}`)
+  if (clean(state.timeline)) add('Timeline', state.timeline)
+  if (state.urgent) parts.push('Urgent')
+  return parts.join('; ')
+}
+
+/** One professional enquiry, worded for either a wa.me link or a native share sheet. */
+function buildEnquiryMessage(state: QuoteState, reference: string, attached: boolean, hasAttachments: boolean) {
   const lines = [
-    `Hello Kens Metal Industries, I have prepared a project quotation request (Ref: ${reference}).`,
-    `Project: ${projectLabel(state)}`,
+    'Hello Kens Metal Team,',
+    '',
+    'I would like to request a quotation for the following project.',
+    '',
+    `Project type: ${projectLabel(state)}`,
   ]
-  if (clean(state.title)) lines.push(`Description: ${clean(state.title)}`)
-  if (clean(state.county) || clean(state.town)) {
-    lines.push(`Location: ${[state.county, state.town].map(clean).filter(Boolean).join(', ')}`)
+  if (clean(state.title)) lines.push(`Project description: ${clean(state.title)}`)
+  const specs = specificationSummary(state)
+  if (specs) lines.push(`Specifications: ${specs}`)
+  if (hasSpec(state, 'quantity')) addQuantityLine(lines, 'Quantity', state.quantity)
+  if (hasSpec(state, 'sampleQuantity')) addQuantityLine(lines, 'Quantity', state.sampleQuantity)
+  if (state.county || state.town || state.siteLocation) {
+    const location = [state.country, state.county, state.town, state.siteLocation].map(clean).filter(Boolean).join(', ')
+    if (location) lines.push(`Location: ${location}`)
   }
-  lines.push('I will attach the PROJECT QUOTATION REQUEST PDF with the full specification.')
-  if (hasAttachments) {
-    lines.push('I will also attach my reference files/photos in this chat.')
+  if (clean(state.name)) lines.push(`Customer name: ${clean(state.name)}`)
+  if (clean(state.phone)) lines.push(`Contact number: ${clean(state.phone)}`)
+  lines.push('')
+  if (attached) {
+    lines.push(`I have attached the project specification document (Ref: ${reference}) with the full details.`)
+    if (hasAttachments) lines.push('I will attach the reference images or drawings separately.')
+  } else {
+    lines.push(`I have prepared a project specification document (Ref: ${reference}) containing additional details and will attach it together with any relevant reference images or drawings.`)
+    if (hasAttachments) lines.push('The reference files I selected will also be attached in this chat.')
   }
-  lines.push('Kindly review and advise on the quotation and next steps.')
-  if (clean(state.name)) lines.push(`Thank you, ${clean(state.name)}`)
+  lines.push('')
+  lines.push('Kindly review my request and advise me on the next steps, including any additional information required.')
+  lines.push('')
+  lines.push('Thank you.')
   return lines.join('\n')
+}
+
+function addQuantityLine(lines: string[], label: string, value: string) {
+  const cleaned = clean(value)
+  if (cleaned) lines.push(`${label}: ${cleaned}`)
+}
+
+/** wa.me fallback: the PDF is not attached by the URL, so the wording says "will attach". */
+export function buildWhatsappMessage(state: QuoteState, reference: string, hasAttachments: boolean) {
+  return buildEnquiryMessage(state, reference, false, hasAttachments)
+}
+
+/** Native share: the PDF file is included in the share payload. */
+export function buildShareText(state: QuoteState, reference: string, hasAttachments: boolean) {
+  return buildEnquiryMessage(state, reference, true, hasAttachments)
 }
 
 export function buildQuoteWhatsappUrl(state: QuoteState, reference: string, hasAttachments: boolean) {

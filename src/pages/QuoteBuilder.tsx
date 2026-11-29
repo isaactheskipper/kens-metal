@@ -16,7 +16,7 @@ import {
   METHOD_LABELS,
   QUOTE_WHATSAPP,
 } from '../data/quoteBuilder'
-import { createRequestReference, buildQuoteWhatsappUrl } from '../utils/quoteBuilder'
+import { createRequestReference, buildQuoteWhatsappUrl, buildShareText } from '../utils/quoteBuilder'
 import { downloadProjectRequest, generateProjectRequestPdf, pdfFileName } from '../utils/projectRequestPdf'
 import {
   formatFileSize,
@@ -92,20 +92,22 @@ export default function QuoteBuilder() {
   const [files, setFiles] = useState<File[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [fileError, setFileError] = useState<string | null>(null)
-  const [handedOff, setHandedOff] = useState(false)
   const [reference] = useState(() => createRequestReference())
-  const [pdfDoc, setPdfDoc] = useState<Awaited<ReturnType<typeof generateProjectRequestPdf>> | null>(null)
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
-  const [sharing, setSharing] = useState(false)
-  const [shareError, setShareError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+  const [flowStatus, setFlowStatus] = useState<{
+    text: string
+    tone: 'info' | 'error'
+    showWaLink?: boolean
+  } | null>(null)
 
   useEffect(() => () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }, [pdfUrl])
 
   const currentType = PROJECT_TYPES.find((item) => item.id === state.projectType)
   const hasField = (field: string) => currentType?.specFields.includes(field) ?? false
   const whatsappUrl = buildQuoteWhatsappUrl(state, reference, files.length > 0)
-  const canShareFiles = typeof navigator !== 'undefined' && Boolean(navigator.canShare) && Boolean(navigator.share)
 
   const update = (key: keyof QuoteState, value: string | boolean) => {
     setState((previous) => ({ ...previous, [key]: value }))
@@ -164,37 +166,98 @@ export default function QuoteBuilder() {
 
   const generatePdf = async () => {
     setPdfError(null)
+    setFlowStatus(null)
     try {
       const previousUrl = pdfUrl
       const doc = await generateProjectRequestPdf({ state, files, reference, prepared: new Date() })
       const blob = doc.output('blob')
-      setPdfDoc(doc)
+      setPdfBlob(blob)
       setPdfUrl(URL.createObjectURL(blob))
       if (previousUrl) URL.revokeObjectURL(previousUrl)
+      setFlowStatus({ text: 'PDF generated. Preview or download it, then send your request.', tone: 'info' })
     } catch {
       setPdfError('The project request could not be generated. Please try again.')
     }
   }
 
-  const sharePdf = async () => {
-    if (!pdfUrl) return
-    setShareError(null)
-    setSharing(true)
+  const downloadPdf = () => {
+    if (!pdfBlob) return
     try {
-      const response = await fetch(pdfUrl)
-      const blob = await response.blob()
-      const file = new File([blob], pdfFileName(reference), { type: 'application/pdf' })
-      if (!navigator.canShare?.({ files: [file] })) {
-        setShareError('Sharing is not supported on this device. Download the PDF and attach it in WhatsApp.')
-        return
+      downloadProjectRequest(pdfBlob, reference)
+      setFlowStatus({
+        text: `Download requested: ${pdfFileName(reference)}. Check your downloads. Nothing has been sent.`,
+        tone: 'info',
+      })
+    } catch {
+      setFlowStatus({ text: 'The download could not start. Please try Download PDF again.', tone: 'error' })
+    }
+  }
+
+  const openWhatsapp = () => Boolean(window.open(whatsappUrl, '_blank', 'noopener,noreferrer'))
+
+  const fallbackHandoff = () => {
+    try {
+      if (!pdfBlob) throw new Error('No generated PDF')
+      downloadProjectRequest(pdfBlob, reference)
+    } catch {
+      setFlowStatus({
+        text: 'The PDF could not be downloaded. Try Download PDF again, then open WhatsApp to attach it.',
+        tone: 'error',
+        showWaLink: true,
+      })
+      return
+    }
+    const opened = openWhatsapp()
+    setFlowStatus({
+      text: `Download started for ${pdfFileName(reference)}. ${opened ? 'WhatsApp should now be open' : 'If WhatsApp did not open, use the link below'} with your message ready. Attach the PDF and any original reference files, then press Send. Nothing has been sent yet.`,
+      tone: 'info',
+      showWaLink: !opened,
+    })
+  }
+
+  const sendRequest = async () => {
+    if (!pdfBlob || sending) return
+    setFlowStatus(null)
+    setSending(true)
+    const file = new File([pdfBlob], pdfFileName(reference), { type: 'application/pdf' })
+    const shareSupported = typeof navigator !== 'undefined'
+      && typeof navigator.share === 'function'
+      && typeof navigator.canShare === 'function'
+    let canShareFile = false
+    if (shareSupported) {
+      try {
+        canShareFile = navigator.canShare?.({ files: [file] }) === true
+      } catch {
+        canShareFile = false
       }
-      await navigator.share({ files: [file], title: 'Project quotation request', text: `Reference ${reference}` })
+    }
+    if (!canShareFile) {
+      fallbackHandoff()
+      setSending(false)
+      return
+    }
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'Project request — Kens Metal Industries',
+        text: buildShareText(state, reference, files.length > 0),
+      })
+      setFlowStatus({
+        text: 'Your PDF and message were handed to the share sheet. If WhatsApp was chosen, review the draft there and press Send. Nothing has been sent by this website.',
+        tone: 'info',
+      })
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') {
-        setShareError('Sharing was not completed. Download the PDF and attach it in WhatsApp.')
+      if ((error as Error).name === 'AbortError') {
+        setFlowStatus({
+          text: 'Sharing was cancelled. Nothing was sent. You can download the PDF and open WhatsApp instead.',
+          tone: 'info',
+          showWaLink: true,
+        })
+      } else {
+        fallbackHandoff()
       }
     } finally {
-      setSharing(false)
+      setSending(false)
     }
   }
 
@@ -399,8 +462,8 @@ export default function QuoteBuilder() {
                     <div className='qb-submit'>
                       <h3>Project request document</h3>
                       <p className='qb-note'>
-                        Generate a printable A4 summary of your specification. The PDF is created
-                        on your device and contains no prices, approvals or signatures.
+                        A printable A4 summary is generated on your device from the details above.
+                        It contains no prices, approvals or signatures.
                       </p>
                       {pdfError && <p className='qb-error' role='alert'>{pdfError}</p>}
                       {!pdfUrl ? (
@@ -411,40 +474,33 @@ export default function QuoteBuilder() {
                         <>
                           <div className='qb-pdf-actions'>
                             <a className='btn btn-outline' href={pdfUrl} target='_blank' rel='noreferrer'>Preview PDF</a>
-                            <button type='button' className='btn btn-outline' onClick={() => pdfDoc && downloadProjectRequest(pdfDoc, reference)}>
-                              Download PDF
-                            </button>
-                            {canShareFiles && (
-                              <button type='button' className='btn btn-outline' onClick={sharePdf} disabled={sharing}>
-                                {sharing ? 'Sharing…' : 'Share PDF'}
-                              </button>
-                            )}
+                            <button type='button' className='btn btn-outline' onClick={downloadPdf}>Download PDF</button>
                           </div>
-                          {shareError && <p className='qb-error' role='alert'>{shareError}</p>}
-                          <p className='qb-note'>Generated file: {pdfFileName(reference)}</p>
-                          <a
-                            href={whatsappUrl}
-                            target='_blank'
-                            rel='noreferrer'
+                          <button
+                            type='button'
                             className='btn btn-signal btn-block qb-whatsapp-cta'
-                            onClick={() => setHandedOff(true)}
+                            onClick={sendRequest}
+                            disabled={sending}
                           >
-                            Continue to WhatsApp
+                            {sending ? 'Preparing your request…' : 'Send Request to Kens Metal'}
                             <ArrowUpRight size={16} aria-hidden='true' />
-                          </a>
+                          </button>
+                          <p className='qb-note'>
+                            On supported devices the PDF and message open in the share sheet.
+                            Otherwise the PDF downloads and WhatsApp opens with the message ready.
+                            You choose the destination and press Send.
+                          </p>
                         </>
                       )}
-                      <p className='qb-note'>
-                        In WhatsApp, attach the downloaded PDF (or the file you shared) and, if you
-                        selected any, your original reference files — {QUOTE_WHATSAPP} does not
-                        receive them automatically. Review the prepared message and press Send.
-                        Kens Metal has received nothing until you send it yourself.
-                      </p>
-                      {handedOff && (
-                        <p className='qb-status' role='status'>
-                          WhatsApp should now be open at {QUOTE_WHATSAPP}. Attach the project
-                          request PDF and your original reference files, then tap Send. If it did
-                          not open, use {' '}<a href={whatsappUrl}>this WhatsApp link</a>.
+                      {flowStatus && (
+                        <p
+                          className={`qb-status${flowStatus.tone === 'error' ? ' is-error' : ''}`}
+                          role={flowStatus.tone === 'error' ? 'alert' : 'status'}
+                        >
+                          {flowStatus.text}
+                          {flowStatus.showWaLink && (
+                            <> <a href={whatsappUrl} target='_blank' rel='noreferrer'>Open WhatsApp link</a>.</>
+                          )}
                         </p>
                       )}
                     </div>

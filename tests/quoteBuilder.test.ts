@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildShareText,
   buildWhatsappMessage,
   buildQuoteWhatsappUrl,
   formatFileSize,
@@ -17,7 +18,7 @@ import { generateProjectRequestPdf, pdfFileName } from '../src/utils/projectRequ
 const filled: QuoteState = {
   ...initialQuoteState,
   projectType: 'cutting',
-  title: 'Laser cut plates',
+  title: 'Laser cut 12 mm mild steel plates',
   quantity: '20 pieces',
   width: '1200',
   height: '800',
@@ -65,20 +66,35 @@ test('all six project types remain available and document project-specific specs
   assert.ok(PROJECT_TYPES.find((item) => item.id === 'metal-analysis')?.specFields.includes('sampleQuantity'))
 })
 
-test('short WhatsApp message points to the prepared PDF and avoids fabricated pricing', () => {
+test('WhatsApp message is professional, relevant and omits empty fields', () => {
   const message = buildWhatsappMessage(filled, 'KM-PR-TEST', true)
-  assert.ok(message.startsWith('Hello Kens Metal Industries'))
-  assert.ok(message.includes('Ref: KM-PR-TEST'))
-  assert.ok(message.includes('Project: Cutting & profiling'))
-  assert.ok(message.includes('Description: Laser cut plates'))
-  assert.ok(message.includes('Location: Nairobi, Industrial Area'))
-  assert.ok(message.includes('PROJECT QUOTATION REQUEST PDF'))
-  assert.ok(message.includes('reference files/photos'))
-  assert.ok(!message.toLowerCase().includes('invoice'))
+  assert.ok(message.startsWith('Hello Kens Metal Team,\n'))
+  assert.ok(message.includes('I would like to request a quotation for the following project.'))
+  assert.ok(message.includes('Project type: Cutting & profiling'))
+  assert.ok(message.includes('Project description: Laser cut 12 mm mild steel plates'))
+  assert.ok(message.includes('Specifications: Preferred process: Laser CNC; Dimensions: 1200 × 800 × 12 mm; Material: Mild steel; Finish: Painted; Installation: No; Timeline: Within 2 weeks; Urgent'))
+  assert.ok(message.includes('Quantity: 20 pieces'))
+  assert.ok(message.includes('Location: Kenya, Nairobi, Industrial Area'))
+  assert.ok(message.includes('Customer name: John Smith'))
+  assert.ok(message.includes('Contact number: +254 751 914171'))
+  assert.ok(message.includes('(Ref: KM-PR-TEST)'))
+  assert.ok(message.includes('Kindly review my request and advise me on the next steps'))
+  assert.ok(message.endsWith('Thank you.'))
+  assert.ok(!message.includes('invoice'))
   assert.ok(!message.includes('undefined'))
 })
 
-test('WhatsApp destination is the dedicated builder number with an encoded message', () => {
+test('native share text states that the PDF is attached and uses the same project data', () => {
+  const wa = buildWhatsappMessage(filled, 'KM-PR-TEST', true)
+  const share = buildShareText(filled, 'KM-PR-TEST', true)
+  assert.ok(share.includes('I have attached the project specification document'))
+  assert.ok(share.includes('Project type: Cutting & profiling'))
+  assert.ok(share.includes('Quantity: 20 pieces'))
+  assert.ok(!share.includes('will attach it together'))
+  assert.notEqual(share, wa)
+})
+
+test('WhatsApp destination is 254799203089 with a properly encoded message', () => {
   assert.equal(QUOTE_WHATSAPP, '+254799203089')
   const url = buildQuoteWhatsappUrl(filled, 'KM-PR-TEST', false)
   assert.ok(url.startsWith('https://wa.me/254799203089?text='))
@@ -99,11 +115,10 @@ test('project rows use entered values only and omit empty fields', () => {
   assert.ok(!analysis.some(([label]) => label === 'Preferred process'))
 })
 
-test('reference files are listed by name only, not claimed as uploaded', () => {
+test('reference files are listed by name only and are never claimed as uploaded', () => {
   const file = new File(['test'], 'plate-drawing.pdf', { type: 'application/pdf' })
   const rows = sectionRows({ ...filled }, [file])
-  const referenceRow = rows.find(([label]) => label === 'Reference files')
-  assert.equal(referenceRow?.[1], 'plate-drawing.pdf')
+  assert.equal(rows.find(([label]) => label === 'Reference files')?.[1], 'plate-drawing.pdf')
   assert.ok(!buildWhatsappMessage(filled, 'KM-PR-TEST', true).includes('uploaded'))
   assert.deepEqual(validateFiles([file], 0).error, null)
 })
@@ -118,7 +133,7 @@ test('project request PDF is generated as an A4 document from entered data', asy
   })
   assert.ok(doc.getNumberOfPages() >= 1)
   assert.ok((doc.output('arraybuffer') as ArrayBuffer).byteLength > 2000)
-  assert.equal(pdfFileName(reference), 'KM-PR-TEST-project-quotation-request.pdf')
+  assert.equal(pdfFileName(reference), 'KensMetal_ProjectRequest_KM-PR-TEST.pdf')
 })
 
 test('empty fields are omitted and Other project type is labelled', () => {
@@ -127,10 +142,11 @@ test('empty fields are omitted and Other project type is labelled', () => {
     'KM-PR-MIN',
     false,
   )
-  assert.ok(minimal.includes('Project: Other — Gate repair'))
+  assert.ok(minimal.includes('Project type: Other — Gate repair'))
   assert.ok(!minimal.includes('Dimensions:'))
   assert.ok(!minimal.includes('Material:'))
-  assert.ok(!minimal.includes('reference files/photos'))
+  assert.ok(!minimal.includes('Specifications:'))
+  assert.ok(!minimal.includes('Location:'))
   assert.ok(!minimal.includes('null'))
 })
 

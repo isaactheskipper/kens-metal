@@ -1,4 +1,3 @@
-import type { jsPDF } from 'jspdf'
 import { sectionRows, type QuoteState } from './quoteBuilder.ts'
 
 const INK = [14, 16, 15] as const
@@ -39,7 +38,8 @@ async function loadLogo() {
 }
 
 export function pdfFileName(reference: string) {
-  return `${reference}-project-quotation-request.pdf`
+  const safeReference = reference.replace(/[^A-Za-z0-9_-]/g, '-')
+  return `KensMetal_ProjectRequest_${safeReference}.pdf`
 }
 
 export async function generateProjectRequestPdf({ state, files, reference, prepared }: PdfInput) {
@@ -99,20 +99,35 @@ export async function generateProjectRequestPdf({ state, files, reference, prepa
       y += 9
     }
 
+    // Draw line by line so a single long answer can continue onto new pages
+    // instead of running into the footer/disclaimer area.
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(9)
     const lines = doc.splitTextToSize(value, CONTENT_W - 52) as string[]
-    const rowHeight = Math.max(7, lines.length * 4.6 + 2.5)
-    ensureSpace(rowHeight + 3)
-
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(...MUTED)
-    doc.text(label, MARGIN, y + 4)
-    doc.setFont('helvetica', 'normal')
-    doc.setTextColor(...INK)
-    doc.text(lines, MARGIN + 52, y + 4)
-    y += rowHeight
+    const lineHeight = 4.8
+    lines.forEach((line, index) => {
+      if (y + 7 > PAGE_H - 34) {
+        doc.addPage()
+        y = drawHeader()
+      }
+      if (index === 0) {
+        doc.setFont('helvetica', 'bold')
+        doc.setTextColor(...MUTED)
+        doc.text(label, MARGIN, y + 4)
+      }
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
+      doc.setTextColor(...INK)
+      doc.text(line, MARGIN + 52, y + 4)
+      y += lineHeight
+    })
+    y += 1.2
+    if (y + 3 > PAGE_H - 34) {
+      doc.addPage()
+      y = drawHeader()
+    }
     doc.setDrawColor(...LINE)
+    doc.setLineWidth(0.2)
     doc.line(MARGIN, y, PAGE_W - MARGIN, y)
     y += 3
   }
@@ -147,6 +162,22 @@ export async function generateProjectRequestPdf({ state, files, reference, prepa
   return doc
 }
 
-export function downloadProjectRequest(doc: jsPDF, reference: string) {
-  doc.save(pdfFileName(reference))
+/** Explicit Blob download via a temporary anchor; preview stays a separate link. */
+export function downloadProjectRequest(blob: Blob, reference: string) {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    throw new Error('Downloads are not available in this environment.')
+  }
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = pdfFileName(reference)
+  link.rel = 'noopener'
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  try {
+    link.click()
+  } finally {
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }
