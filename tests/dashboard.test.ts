@@ -87,14 +87,27 @@ test('follow-ups classify by local day, not raw timestamps', () => {
 test('public submission uses the security-definer RPC without anonymous RETURNING', () => {
   const api = readFileSync(new URL('../src/dashboard/api.ts', import.meta.url), 'utf8')
   assert.ok(api.includes("client.rpc('submit_enquiry'"))
-  assert.ok(api.includes("client.rpc('attach_enquiry_pdf'"))
+  assert.ok(!api.includes("attach_enquiry_pdf"))
   assert.ok(!api.includes(".insert(row).select('reference, id')"))
+  assert.ok(api.includes('pdf_path: pdfPath'))
+  assert.ok(api.includes('files: stagedFiles.map'))
+  assert.ok(!api.includes('enquiry_reference_for'))
+  assert.ok(api.includes('pdf_size_bytes:'))
+  assert.ok(api.indexOf('.upload(') < api.indexOf("client.rpc('submit_enquiry'"))
   const migration = readFileSync(
     new URL('../supabase/migrations/0003_secure_enquiry_submission.sql', import.meta.url),
     'utf8',
   )
   assert.ok(migration.includes('security definer'))
+  assert.ok(migration.includes("set search_path = ''"))
   assert.ok(migration.includes('grant execute on function public.submit_enquiry(jsonb) to anon'))
+  assert.ok(migration.includes('exception when unique_violation then'))
+  assert.ok(migration.includes("coalesce(payload->>'county', '')"))
+  assert.ok(migration.includes("drop function if exists public.attach_enquiry_pdf(uuid, text)"))
+  assert.ok(!migration.includes('enquiry_reference_for'))
+  assert.ok(migration.includes('from storage.objects'))
+  assert.ok(migration.includes('10485760'))
+  assert.ok(migration.includes("'^incoming/[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,120}$'"))
 })
 
 test('references use a readable collision-free format from existing values', () => {

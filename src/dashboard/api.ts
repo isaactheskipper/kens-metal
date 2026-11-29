@@ -294,6 +294,35 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     payload.siteLocation ? { label: 'Installation location', value: payload.siteLocation } : null,
   ].filter((row): row is { label: string; value: string } => row !== null)
   const specifications = [...payload.specifications, ...locationSpecs]
+  const stagedPrefix = `incoming/${payload.clientRequestId}/`
+  const stagedFiles = payload.files.map((file) => ({
+    storage_path: `${stagedPrefix}${newId()}-${safeFilename(file.name)}`,
+    file_name: safeFilename(file.name),
+    mime_type: file.type,
+    size_bytes: file.size,
+    base64: file.base64,
+  }))
+  const pdfPath = payload.pdf
+    ? `${stagedPrefix}${newId()}-${safeFilename(payload.pdf.filename)}`
+    : null
+
+  // Upload first so the RPC can verify that every staged object exists. On a retry the
+  // RPC detects the existing client_request_id and returns created:false; no duplicate
+  // enquiry or metadata is created, though the newly staged files may be orphaned.
+
+  for (const file of stagedFiles) {
+    const { error } = await client.storage.from(STORAGE_BUCKET).upload(
+      file.storage_path, bytesFromBase64(file.base64), { contentType: file.mime_type, upsert: false },
+    )
+    if (error) warnings.push(`The reference file "${file.file_name}" could not be uploaded.`)
+  }
+  if (payload.pdf && pdfPath) {
+    const { error } = await client.storage.from(STORAGE_BUCKET).upload(
+      pdfPath, bytesFromBase64(payload.pdf.base64), { contentType: 'application/pdf', upsert: false },
+    )
+    if (error) warnings.push('The project request PDF could not be uploaded.')
+  }
+
   const row = {
     client_request_id: payload.clientRequestId,
     status: 'New',
@@ -311,9 +340,19 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     site_location: safeText(payload.siteLocation, 300),
     specifications,
     urgent: payload.urgent,
+    pdf_path: pdfPath,
+    pdf_file_name: payload.pdf ? safeFilename(payload.pdf.filename) : null,
+    pdf_size_bytes: payload.pdf ? bytesFromBase64(payload.pdf.base64).length : null,
+    files: stagedFiles.map((file) => ({
+      storage_path: file.storage_path,
+      file_name: file.file_name,
+      mime_type: file.mime_type,
+      size_bytes: file.size_bytes,
+    })),
   }
-  // Anonymous INSERT with RETURNING would require SELECT privileges. The security-definer
-  // RPC validates the payload, generates the reference and returns only id/reference.
+
+  // One SECURITY DEFINER RPC verifies staged objects, then creates the enquiry and its
+  // file metadata atomically. No anonymous SELECT/RETURNING/UPDATE/direct metadata INSERT.
   const { data: created, error: submitError } = await client.rpc('submit_enquiry', { payload: row })
   if (submitError) {
     if (/submit_enquiry|schema cache/i.test(submitError.message)) {
@@ -322,46 +361,10 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     throw new DashboardError(submitError.message)
   }
   if (!created) throw new DashboardError('The enquiry could not be created.')
-  const result = created as { reference: string; id: string; created: boolean }
+  const result = created as { reference: string; created: boolean }
   const reference = String(result.reference)
-  const enquiryId = String(result.id)
   if (!result.created) {
     return { reference, warnings: ['This request was already submitted.'] }
-  }
-
-  for (const file of payload.files) {
-    const path = `${reference}/${newId()}-${safeFilename(file.name)}`
-    const { error } = await client.storage.from(STORAGE_BUCKET).upload(path, bytesFromBase64(file.base64), {
-      contentType: file.type, upsert: false,
-    })
-    if (error) {
-      warnings.push(`The reference file "${safeFilename(file.name)}" could not be uploaded.`)
-      continue
-    }
-    const { error: metaError } = await client.from('enquiry_files').insert({
-      enquiry_id: enquiryId, storage_path: path, file_name: safeFilename(file.name),
-      mime_type: file.type, size_bytes: file.size,
-    })
-    if (metaError) warnings.push(`Could not record "${safeFilename(file.name)}".`)
-  }
-
-  if (payload.pdf) {
-    const path = `${reference}/${safeFilename(payload.pdf.filename)}`
-    const { error } = await client.storage.from(STORAGE_BUCKET).upload(path, bytesFromBase64(payload.pdf.base64), {
-      contentType: 'application/pdf', upsert: false,
-    })
-    if (error) warnings.push('The project request PDF could not be uploaded.')
-    else {
-      const { error: attachError } = await client.rpc('attach_enquiry_pdf', {
-        p_enquiry_id: enquiryId, p_path: path,
-      })
-      if (attachError) warnings.push('Could not attach the project request PDF to the enquiry.')
-      const { error: metaError } = await client.from('enquiry_files').insert({
-        enquiry_id: enquiryId, storage_path: path, file_name: safeFilename(payload.pdf.filename),
-        mime_type: 'application/pdf', size_bytes: bytesFromBase64(payload.pdf.base64).length,
-      })
-      if (metaError) warnings.push('Could not record the project request PDF.')
-    }
   }
 
   return { reference, warnings }
