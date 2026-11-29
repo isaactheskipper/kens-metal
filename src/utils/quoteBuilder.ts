@@ -192,7 +192,7 @@ function buildEnquiryMessage(state: QuoteState, reference: string, attached: boo
   const lines = [
     'Hello Kens Metal Team,',
     '',
-    'I would like to request a quotation for the following project.',
+    'I would like to request a quotation for my project.',
     '',
     `Project type: ${projectLabel(state)}`,
   ]
@@ -209,14 +209,14 @@ function buildEnquiryMessage(state: QuoteState, reference: string, attached: boo
   if (clean(state.phone)) lines.push(`Contact number: ${clean(state.phone)}`)
   lines.push('')
   if (attached) {
-    lines.push(`I have attached the project specification document (Ref: ${reference}) with the full details.`)
+    lines.push(`I have attached the project request document (Ref: ${reference}) with the full details.`)
     if (hasAttachments) lines.push('I will attach the reference images or drawings separately.')
   } else {
-    lines.push(`I have prepared a project specification document (Ref: ${reference}) containing additional details and will attach it together with any relevant reference images or drawings.`)
-    if (hasAttachments) lines.push('The reference files I selected will also be attached in this chat.')
+    lines.push(`I have prepared a project request document (Ref: ${reference}) with additional information. I will attach it together with any relevant reference images or drawings.`)
+    if (hasAttachments) lines.push('I will also attach the reference images or drawings I selected.')
   }
   lines.push('')
-  lines.push('Kindly review my request and advise me on the next steps, including any additional information required.')
+  lines.push('Kindly review my request and advise me on the next steps.')
   lines.push('')
   lines.push('Thank you.')
   return lines.join('\n')
