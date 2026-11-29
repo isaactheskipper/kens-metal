@@ -315,7 +315,12 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
   // Anonymous INSERT with RETURNING would require SELECT privileges. The security-definer
   // RPC validates the payload, generates the reference and returns only id/reference.
   const { data: created, error: submitError } = await client.rpc('submit_enquiry', { payload: row })
-  if (submitError) throw new DashboardError(submitError.message)
+  if (submitError) {
+    if (/submit_enquiry|schema cache/i.test(submitError.message)) {
+      throw new DashboardError('The enquiry system is not ready yet. Please contact the site administrator or try again later.')
+    }
+    throw new DashboardError(submitError.message)
+  }
   if (!created) throw new DashboardError('The enquiry could not be created.')
   const result = created as { reference: string; id: string; created: boolean }
   const reference = String(result.reference)
