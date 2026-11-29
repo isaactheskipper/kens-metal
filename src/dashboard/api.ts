@@ -312,35 +312,17 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     specifications,
     urgent: payload.urgent,
   }
-  let { data: inserted, error: insertError } = await client
-    .from('enquiries').insert(row).select('reference, id').maybeSingle()
-
-  // Older databases can lack the structured location columns (migration 0002).
-  // The values are still stored in `specifications` and the combined `location` field.
-  if (insertError && /county|town|site_location/.test(insertError.message)) {
-    const legacyRow = Object.fromEntries(
-      Object.entries(row).filter(([key]) => !['county', 'town', 'site_location'].includes(key)),
-    )
-    const retry = await client.from('enquiries').insert(legacyRow).select('reference, id').maybeSingle()
-    inserted = retry.data
-    insertError = retry.error
+  // Anonymous INSERT with RETURNING would require SELECT privileges. The security-definer
+  // RPC validates the payload, generates the reference and returns only id/reference.
+  const { data: created, error: submitError } = await client.rpc('submit_enquiry', { payload: row })
+  if (submitError) throw new DashboardError(submitError.message)
+  if (!created) throw new DashboardError('The enquiry could not be created.')
+  const result = created as { reference: string; id: string; created: boolean }
+  const reference = String(result.reference)
+  const enquiryId = String(result.id)
+  if (!result.created) {
+    return { reference, warnings: ['This request was already submitted.'] }
   }
-
-  let reference: string
-  if (insertError) {
-    if (insertError.code === '23505') {
-      const { data: existing, error: existingError } = await client
-        .from('enquiries').select('reference, id').eq('client_request_id', payload.clientRequestId).maybeSingle()
-      if (existingError) throw new DashboardError(existingError.message)
-      if (!existing) throw new DashboardError('Could not confirm your earlier submission.')
-      reference = String(existing.reference)
-      return { reference, warnings: ['This request was already submitted.'] }
-    }
-    throw new DashboardError(insertError.message)
-  }
-  if (!inserted) throw new DashboardError('The enquiry could not be created.')
-  const enquiryId = String(inserted.id)
-  reference = String(inserted.reference)
 
   for (const file of payload.files) {
     const path = `${reference}/${newId()}-${safeFilename(file.name)}`
@@ -365,8 +347,10 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     })
     if (error) warnings.push('The project request PDF could not be uploaded.')
     else {
-      const { error: updateError } = await client.from('enquiries').update({ pdf_path: path }).eq('id', enquiryId)
-      if (updateError) warnings.push('Could not attach the project request PDF to the enquiry.')
+      const { error: attachError } = await client.rpc('attach_enquiry_pdf', {
+        p_enquiry_id: enquiryId, p_path: path,
+      })
+      if (attachError) warnings.push('Could not attach the project request PDF to the enquiry.')
       const { error: metaError } = await client.from('enquiry_files').insert({
         enquiry_id: enquiryId, storage_path: path, file_name: safeFilename(payload.pdf.filename),
         mime_type: 'application/pdf', size_bytes: bytesFromBase64(payload.pdf.base64).length,

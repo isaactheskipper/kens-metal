@@ -457,7 +457,7 @@ export default function QuoteBuilder() {
                         label='County'
                         value={state.county}
                         options={[...KENYA_COUNTIES]}
-                        placeholder='Type to find a county'
+                        placeholder='Select a county'
                         error={errors.county}
                         onChange={(value) => {
                           update('county', value)
@@ -472,7 +472,7 @@ export default function QuoteBuilder() {
                         label='Town / city'
                         value={state.town}
                         options={townsForCounty(state.county)}
-                        placeholder={state.county ? 'Type to find a town' : 'Select a county first'}
+                        placeholder={state.county ? 'Select a town / city' : 'Select a county first'}
                         error={errors.town}
                         hint={state.county ? undefined : 'Choose a county to see available towns.'}
                         onChange={(value) => {
@@ -485,8 +485,9 @@ export default function QuoteBuilder() {
                         label='Installation location'
                         value={state.siteLocation}
                         options={areasForLocation(state.county, state.town)}
-                        placeholder='Estate, building, plot, street, landmark or site name'
+                        placeholder='Choose or describe the site'
                         optional
+                        allowCustom
                         hint='Choose a known area or type your own description.'
                         onChange={(value) => update('siteLocation', value)}
                       />

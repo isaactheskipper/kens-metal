@@ -256,6 +256,171 @@
   line-height: 1.4;
 }
 
+/* ---------- Searchable pickers (cross-platform, iOS included) ---------- */
+.qb-combobox { position: relative; }
+
+.qb-combobox-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.qb-combobox-button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qb-combobox-button.is-placeholder {
+  color: var(--muted-2);
+  font-weight: var(--weight-regular);
+}
+
+.qb-combobox-button svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.qb-combobox-button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.qb-combobox-button.is-open {
+  border-color: var(--signal);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--signal), 0 10px 24px -18px var(--signal-deep);
+}
+
+.qb-combobox-button.is-open svg { transform: rotate(180deg); color: var(--signal-deep); }
+
+.qb-combobox-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--paper-2);
+}
+
+.qb-combobox-button[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.qb-combobox-panel {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: 0 24px 48px -24px rgba(14, 16, 15, 0.55);
+}
+
+.qb-combobox-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.qb-combobox-search input {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  outline: none;
+}
+
+.qb-combobox-options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qb-combobox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.qb-combobox-option:last-child { border-bottom: 0; }
+.qb-combobox-option.is-highlighted { background: var(--paper-2); }
+.qb-combobox-option.is-selected { color: var(--signal-deep); font-weight: var(--weight-semibold); }
+.qb-combobox-option svg { flex: none; color: var(--signal-deep); }
+
+.qb-combobox-empty {
+  margin: 0;
+  padding: 16px 14px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.qb-combobox-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.qb-combobox-custom input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.qb-combobox-custom button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-btn);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+}
+
+.qb-combobox-custom button:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .qb-dropzone {
   display: flex;
   flex-direction: column;
@@ -628,7 +793,8 @@
   /* Prevent iOS/Safari from auto-zooming when a field receives focus. */
   .qb-field input,
   .qb-field select,
-  .qb-field textarea {
+  .qb-field textarea,
+  .qb-combobox-button {
     font-size: 16px;
   }
 }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   ENQUIRY_STATUSES, emptyFilters, type Enquiry, type FollowUp,
 } from '../src/dashboard/types.ts'
@@ -81,6 +82,19 @@ test('follow-ups classify by local day, not raw timestamps', () => {
   assert.equal(followUpState(followUp('2026-01-16'), now), 'upcoming')
   assert.equal(followUpState(followUp('2026-01-14', true), now), 'completed')
   assert.equal(parseLocalDate('2026-01-15')?.getDate(), 15)
+})
+
+test('public submission uses the security-definer RPC without anonymous RETURNING', () => {
+  const api = readFileSync(new URL('../src/dashboard/api.ts', import.meta.url), 'utf8')
+  assert.ok(api.includes("client.rpc('submit_enquiry'"))
+  assert.ok(api.includes("client.rpc('attach_enquiry_pdf'"))
+  assert.ok(!api.includes(".insert(row).select('reference, id')"))
+  const migration = readFileSync(
+    new URL('../supabase/migrations/0003_secure_enquiry_submission.sql', import.meta.url),
+    'utf8',
+  )
+  assert.ok(migration.includes('security definer'))
+  assert.ok(migration.includes('grant execute on function public.submit_enquiry(jsonb) to anon'))
 })
 
 test('references use a readable collision-free format from existing values', () => {
