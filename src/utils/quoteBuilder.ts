@@ -1,4 +1,4 @@
-import { PROJECT_TYPES } from '../data/quoteBuilder.ts'
+import { PROJECT_TYPES, QUOTE_WHATSAPP } from '../data/quoteBuilder.ts'
 
 export type QuoteState = {
   projectType: string
@@ -9,6 +9,8 @@ export type QuoteState = {
   height: string
   length: string
   thickness: string
+  method: string
+  sampleQuantity: string
   material: string
   finish: string
   installation: string
@@ -37,6 +39,8 @@ export const initialQuoteState: QuoteState = {
   height: '',
   length: '',
   thickness: '',
+  method: '',
+  sampleQuantity: '',
   material: '',
   finish: '',
   installation: '',
@@ -61,6 +65,12 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_FILES = 6
 
 const clean = (value: string) => value.trim().replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ')
+
+export function createRequestReference(now = new Date()) {
+  const date = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase()
+  return `KM-PR-${date}-${suffix}`
+}
 
 export function validatePhone(value: string) {
   const trimmed = value.trim()
@@ -115,59 +125,72 @@ export function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Build a concise WhatsApp enquiry, omitting fields the customer left empty. */
-export function buildWhatsappMessage(state: QuoteState, hasAttachments: boolean) {
+export function projectLabel(state: QuoteState) {
   const type = PROJECT_TYPES.find((item) => item.id === state.projectType)
-  const projectLabel = type?.id === 'other' && clean(state.otherType)
+  return type?.id === 'other' && clean(state.otherType)
     ? `Other — ${clean(state.otherType)}`
     : type?.label ?? 'General enquiry'
-  const dimensions = [state.width, state.height, state.length, state.thickness]
-    .map(clean)
-    .filter(Boolean)
-    .join(' × ')
+}
 
-  const lines = [
-    'Hello Kens Metal Industries, I would like to request a quotation for my project.',
-    '',
-    'PROJECT INFORMATION',
-    `Project type: ${projectLabel}`,
-  ]
+export function hasSpec(state: QuoteState, field: string) {
+  return PROJECT_TYPES.find((item) => item.id === state.projectType)?.specFields.includes(field) ?? false
+}
+
+export function sectionRows(state: QuoteState, files: File[]) {
+  type Row = [string, string]
+  const rows: Row[] = []
   const add = (label: string, value: string) => {
     const cleaned = clean(value)
-    if (cleaned) lines.push(`${label}: ${cleaned}`)
+    if (cleaned) rows.push([label, cleaned])
   }
+  add('Project type', projectLabel(state))
   add('Project description', state.title)
-  add('Quantity', state.quantity)
-  if (dimensions) lines.push(`Dimensions: ${dimensions} mm`)
-  add('Material', state.material)
-  add('Finish', state.finish)
-  add('Installation', state.installation)
-  add('Details', state.details)
-
-  const location = [state.county, state.town, state.siteLocation].map(clean).filter(Boolean).join(', ')
-  if (location || clean(state.timeline) || state.urgent || clean(state.siteVisit)) {
-    lines.push('', 'PROJECT LOCATION')
-    if (location) lines.push(`Location: ${location}`)
-    add('Country', state.country)
-    add('Timeline', state.timeline)
-    if (state.urgent) lines.push('Urgent: Yes')
-    add('Site visit preferred', state.siteVisit)
+  if (hasSpec(state, 'quantity')) add('Quantity', state.quantity)
+  if (hasSpec(state, 'sampleQuantity')) add('Sample quantity', state.sampleQuantity)
+  const dimensions = [state.width, state.height, state.length, state.thickness].map(clean).filter(Boolean)
+  if (dimensions.length) rows.push(['Dimensions', `${dimensions.join(' × ')} mm`])
+  if (hasSpec(state, 'method')) add('Preferred process', state.method)
+  if (hasSpec(state, 'material')) add('Material', state.material)
+  if (hasSpec(state, 'finish')) add('Finish', state.finish)
+  add('Installation required', state.installation)
+  if (hasSpec(state, 'details')) add('Additional specifications', state.details)
+  if (state.county || state.town || state.siteLocation) {
+    add('Location', [state.country, state.county, state.town, state.siteLocation].map(clean).filter(Boolean).join(', '))
   }
-
-  const notes = clean(state.notes)
-  if (notes) lines.push('', 'ADDITIONAL NOTES', notes)
-
-  lines.push('', 'CUSTOMER INFORMATION')
+  add('Timeline', state.timeline)
+  if (state.urgent) rows.push(['Urgent', 'Yes'])
+  add('Site visit preferred', state.siteVisit)
+  add('Additional notes', state.notes)
   add('Name', state.name)
   add('Phone', state.phone)
   add('Email', state.email)
   add('Company', state.company)
   add('Preferred contact', state.contactMethod)
+  if (files.length) rows.push(['Reference files', files.map((file) => file.name).join(', ')])
+  return rows
+}
 
-  lines.push('', `Reference files/photos to attach in WhatsApp: ${hasAttachments ? 'Yes' : 'No'}`)
-  if (hasAttachments) {
-    lines.push('I will attach the reference files manually in this chat.')
+/** Short WhatsApp handoff message; the PDF carries the full specification. */
+export function buildWhatsappMessage(state: QuoteState, reference: string, hasAttachments: boolean) {
+  const lines = [
+    `Hello Kens Metal Industries, I have prepared a project quotation request (Ref: ${reference}).`,
+    `Project: ${projectLabel(state)}`,
+  ]
+  if (clean(state.title)) lines.push(`Description: ${clean(state.title)}`)
+  if (clean(state.county) || clean(state.town)) {
+    lines.push(`Location: ${[state.county, state.town].map(clean).filter(Boolean).join(', ')}`)
   }
-  lines.push('', 'Please review my requirements and advise on the quotation and next steps.', '', 'Thank you.')
+  lines.push('I will attach the PROJECT QUOTATION REQUEST PDF with the full specification.')
+  if (hasAttachments) {
+    lines.push('I will also attach my reference files/photos in this chat.')
+  }
+  lines.push('Kindly review and advise on the quotation and next steps.')
+  if (clean(state.name)) lines.push(`Thank you, ${clean(state.name)}`)
   return lines.join('\n')
+}
+
+export function buildQuoteWhatsappUrl(state: QuoteState, reference: string, hasAttachments: boolean) {
+  const digits = QUOTE_WHATSAPP.replace(/\D/g, '')
+  const message = buildWhatsappMessage(state, reference, hasAttachments)
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }

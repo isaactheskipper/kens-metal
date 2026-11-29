@@ -1,3 +1,6 @@
+/** Verified WhatsApp destination for the Smart Quote Builder. */
+export const QUOTE_WHATSAPP = '+254799203089'
+
 /** Enquiry categories mapped to the five services already documented on the website. */
 export type ProjectType = {
   id: string
@@ -6,6 +9,8 @@ export type ProjectType = {
   image: string
   widths?: number[]
   specFields: string[]
+  methodOptions?: string[]
+  methodLabel?: string
 }
 
 export const PROJECT_TYPES: ProjectType[] = [
@@ -14,14 +19,18 @@ export const PROJECT_TYPES: ProjectType[] = [
     label: 'Cutting & profiling',
     description: 'Water jet, laser, plasma, oxy-gas, bandsaw, shearing and bending.',
     image: 'cutting',
-    specFields: ['quantity', 'width', 'height', 'thickness', 'material', 'finish', 'details'],
+    specFields: ['quantity', 'width', 'height', 'thickness', 'method', 'material', 'finish', 'details'],
+    methodLabel: 'Preferred cutting process',
+    methodOptions: ['No preference', 'Water jet CNC', 'Laser CNC', 'Wire-Cut EDM CNC', 'Plasma CNC', 'Oxy-gas Cut CNC', 'Bandsaw', 'Shearing and bending'],
   },
   {
     id: 'casting',
     label: 'Casting',
     description: 'Continuous, sand, pressure die, gravity and investment casting.',
     image: 'casting',
-    specFields: ['quantity', 'material', 'finish', 'details'],
+    specFields: ['quantity', 'method', 'material', 'finish', 'details'],
+    methodLabel: 'Preferred casting process',
+    methodOptions: ['No preference', 'Continuous casting', 'Sand casting', 'Pressure die casting', 'Gravity casting', 'Investment casting'],
   },
   {
     id: 'forging',
@@ -42,7 +51,7 @@ export const PROJECT_TYPES: ProjectType[] = [
     label: 'Metal analysis',
     description: 'Spectrometer checks on material composition.',
     image: 'svc-metal-analysis',
-    specFields: ['quantity', 'material', 'details'],
+    specFields: ['sampleQuantity', 'material', 'details'],
   },
   {
     id: 'other',
@@ -79,3 +88,8 @@ export const STEPS = [
   'Your details',
   'Review',
 ] as const
+
+export const METHOD_LABELS: Record<string, string> = {
+  method: 'Preferred process',
+  sampleQuantity: 'Number of samples',
+}

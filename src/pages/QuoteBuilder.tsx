@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type DragEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Upload, X } from 'lucide-react'
 import { SEO } from '../components/SEO'
@@ -13,10 +13,12 @@ import {
   INSTALLATION_OPTIONS,
   MATERIAL_OPTIONS,
   TIMELINE_OPTIONS,
+  METHOD_LABELS,
+  QUOTE_WHATSAPP,
 } from '../data/quoteBuilder'
-import { site, whatsappHref } from '../data/site'
+import { createRequestReference, buildQuoteWhatsappUrl } from '../utils/quoteBuilder'
+import { downloadProjectRequest, generateProjectRequestPdf, pdfFileName } from '../utils/projectRequestPdf'
 import {
-  buildWhatsappMessage,
   formatFileSize,
   initialQuoteState,
   validateFiles,
@@ -91,10 +93,19 @@ export default function QuoteBuilder() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [fileError, setFileError] = useState<string | null>(null)
   const [handedOff, setHandedOff] = useState(false)
+  const [reference] = useState(() => createRequestReference())
+  const [pdfDoc, setPdfDoc] = useState<Awaited<ReturnType<typeof generateProjectRequestPdf>> | null>(null)
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [pdfError, setPdfError] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const [shareError, setShareError] = useState<string | null>(null)
+
+  useEffect(() => () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }, [pdfUrl])
 
   const currentType = PROJECT_TYPES.find((item) => item.id === state.projectType)
   const hasField = (field: string) => currentType?.specFields.includes(field) ?? false
-  const whatsappUrl = whatsappHref(site.contacts.whatsapp[0], buildWhatsappMessage(state, files.length > 0))
+  const whatsappUrl = buildQuoteWhatsappUrl(state, reference, files.length > 0)
+  const canShareFiles = typeof navigator !== 'undefined' && Boolean(navigator.canShare) && Boolean(navigator.share)
 
   const update = (key: keyof QuoteState, value: string | boolean) => {
     setState((previous) => ({ ...previous, [key]: value }))
@@ -151,6 +162,42 @@ export default function QuoteBuilder() {
     addFiles(Array.from(event.dataTransfer.files ?? []))
   }
 
+  const generatePdf = async () => {
+    setPdfError(null)
+    try {
+      const previousUrl = pdfUrl
+      const doc = await generateProjectRequestPdf({ state, files, reference, prepared: new Date() })
+      const blob = doc.output('blob')
+      setPdfDoc(doc)
+      setPdfUrl(URL.createObjectURL(blob))
+      if (previousUrl) URL.revokeObjectURL(previousUrl)
+    } catch {
+      setPdfError('The project request could not be generated. Please try again.')
+    }
+  }
+
+  const sharePdf = async () => {
+    if (!pdfUrl) return
+    setShareError(null)
+    setSharing(true)
+    try {
+      const response = await fetch(pdfUrl)
+      const blob = await response.blob()
+      const file = new File([blob], pdfFileName(reference), { type: 'application/pdf' })
+      if (!navigator.canShare?.({ files: [file] })) {
+        setShareError('Sharing is not supported on this device. Download the PDF and attach it in WhatsApp.')
+        return
+      }
+      await navigator.share({ files: [file], title: 'Project quotation request', text: `Reference ${reference}` })
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
+        setShareError('Sharing was not completed. Download the PDF and attach it in WhatsApp.')
+      }
+    } finally {
+      setSharing(false)
+    }
+  }
+
   return (
     <>
       <SEO
@@ -167,7 +214,7 @@ export default function QuoteBuilder() {
         lead='Tell us what you need in a few guided steps. We will prepare a clear enquiry for the sales desk.'
         aside={[
           { label: 'Steps', value: String(STEPS.length).padStart(2, '0') },
-          { label: 'WhatsApp', value: site.contacts.whatsapp[0] },
+          { label: 'WhatsApp', value: QUOTE_WHATSAPP },
           { label: 'Material quote', value: <Link to="/quote">Use the stock form</Link> },
         ]}
       />
@@ -238,6 +285,18 @@ export default function QuoteBuilder() {
                       {hasField('height') && <TextField id='qb-height' label='Height' value={state.height} onChange={(value) => update('height', value)} optional placeholder='mm' />}
                       {hasField('length') && <TextField id='qb-length' label='Length' value={state.length} onChange={(value) => update('length', value)} optional placeholder='mm or m' />}
                       {hasField('thickness') && <TextField id='qb-thickness' label='Thickness' value={state.thickness} onChange={(value) => update('thickness', value)} optional placeholder='mm' />}
+                      {hasField('sampleQuantity') && <TextField id='qb-sample-quantity' label={METHOD_LABELS.sampleQuantity} value={state.sampleQuantity} onChange={(value) => update('sampleQuantity', value)} optional placeholder='e.g. 3 samples' />}
+                      {hasField('method') && currentType?.methodOptions && (
+                        <SelectField
+                          id='qb-method'
+                          label={currentType.methodLabel ?? METHOD_LABELS.method}
+                          value={state.method}
+                          onChange={(value) => update('method', value)}
+                          options={currentType.methodOptions}
+                          placeholder='Select or leave blank'
+                          optional
+                        />
+                      )}
                       {hasField('material') && <SelectField id='qb-material' label='Material preference' value={state.material} onChange={(value) => update('material', value)} options={MATERIAL_OPTIONS} placeholder='Select or leave blank' optional />}
                       {hasField('finish') && <SelectField id='qb-finish' label='Finish or coating' value={state.finish} onChange={(value) => update('finish', value)} options={FINISH_OPTIONS} placeholder='Select or leave blank' optional />}
                       <SelectField id='qb-installation' label='Installation required' value={state.installation} onChange={(value) => update('installation', value)} options={INSTALLATION_OPTIONS} placeholder='Select an option' optional />
@@ -338,26 +397,54 @@ export default function QuoteBuilder() {
                       )}
                     </div>
                     <div className='qb-submit'>
-                      <a
-                        href={whatsappUrl}
-                        target='_blank'
-                        rel='noreferrer'
-                        className='btn btn-signal btn-block'
-                        onClick={() => setHandedOff(true)}
-                      >
-                        Send Quote Request
-                        <ArrowUpRight size={16} aria-hidden='true' />
-                      </a>
+                      <h3>Project request document</h3>
                       <p className='qb-note'>
-                        This opens WhatsApp with your enquiry ready to review and send. Kens Metal
-                        has not received anything until you send the message yourself.
-                        {files.length > 0 && ' Remember to attach your reference files in the WhatsApp conversation.'}
+                        Generate a printable A4 summary of your specification. The PDF is created
+                        on your device and contains no prices, approvals or signatures.
+                      </p>
+                      {pdfError && <p className='qb-error' role='alert'>{pdfError}</p>}
+                      {!pdfUrl ? (
+                        <button type='button' className='btn btn-signal btn-block qb-generate' onClick={generatePdf}>
+                          Generate Project Request
+                        </button>
+                      ) : (
+                        <>
+                          <div className='qb-pdf-actions'>
+                            <a className='btn btn-outline' href={pdfUrl} target='_blank' rel='noreferrer'>Preview PDF</a>
+                            <button type='button' className='btn btn-outline' onClick={() => pdfDoc && downloadProjectRequest(pdfDoc, reference)}>
+                              Download PDF
+                            </button>
+                            {canShareFiles && (
+                              <button type='button' className='btn btn-outline' onClick={sharePdf} disabled={sharing}>
+                                {sharing ? 'Sharing…' : 'Share PDF'}
+                              </button>
+                            )}
+                          </div>
+                          {shareError && <p className='qb-error' role='alert'>{shareError}</p>}
+                          <p className='qb-note'>Generated file: {pdfFileName(reference)}</p>
+                          <a
+                            href={whatsappUrl}
+                            target='_blank'
+                            rel='noreferrer'
+                            className='btn btn-signal btn-block qb-whatsapp-cta'
+                            onClick={() => setHandedOff(true)}
+                          >
+                            Continue to WhatsApp
+                            <ArrowUpRight size={16} aria-hidden='true' />
+                          </a>
+                        </>
+                      )}
+                      <p className='qb-note'>
+                        In WhatsApp, attach the downloaded PDF (or the file you shared) and, if you
+                        selected any, your original reference files — {QUOTE_WHATSAPP} does not
+                        receive them automatically. Review the prepared message and press Send.
+                        Kens Metal has received nothing until you send it yourself.
                       </p>
                       {handedOff && (
                         <p className='qb-status' role='status'>
-                          WhatsApp should now be open. Review the prepared message, attach your
-                          reference files if needed, and tap send. If it did not open, use
-                          {' '}<a href={whatsappUrl}>this WhatsApp link</a>.
+                          WhatsApp should now be open at {QUOTE_WHATSAPP}. Attach the project
+                          request PDF and your original reference files, then tap Send. If it did
+                          not open, use {' '}<a href={whatsappUrl}>this WhatsApp link</a>.
                         </p>
                       )}
                     </div>
