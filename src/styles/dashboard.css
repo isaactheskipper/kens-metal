@@ -338,10 +338,19 @@
 
 .db-status.is-new { border-color: var(--signal); color: var(--signal-deep); }
 .db-status.is-new::before { background: var(--signal); }
-.db-status.is-sent, .db-status.is-won { border-color: var(--success); color: var(--success); }
-.db-status.is-sent::before, .db-status.is-won::before { background: var(--success); }
+.db-status.is-review { border-color: var(--line-strong); color: var(--ink); }
+.db-status.is-progress, .db-status.is-production { border-color: var(--signal-bright); color: var(--signal-deep); }
+.db-status.is-progress::before, .db-status.is-production::before { background: var(--signal-bright); }
+.db-status.is-sent, .db-status.is-won, .db-status.is-completed { border-color: var(--success); color: var(--success); }
+.db-status.is-sent::before, .db-status.is-won::before, .db-status.is-completed::before { background: var(--success); }
 .db-status.is-lost { color: var(--muted-2); }
 .db-status.is-lost::before { background: var(--muted-2); }
+
+.db-kpi-link { color: inherit; text-decoration: none; transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.db-kpi-link:hover { border-color: var(--ink); transform: translateY(-2px); }
+.db-kpi-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.db-table-action { color: var(--signal-deep); font-size: var(--fs-xxs); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: 3px; }
 
 .db-state {
   display: grid;
@@ -520,6 +529,9 @@
 
 @media (max-width: 620px) {
   .db-content { padding: 22px 16px 48px; }
+  .db-grid-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .db-kpi { min-height: 96px; padding: 14px; }
+  .db-kpi-value { font-size: var(--fs-xl); }
   .db-toolbar { grid-template-columns: minmax(0, 1fr); }
   .db-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .db-detail-grid .db-card-wide { grid-column: auto; }

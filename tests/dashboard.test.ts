@@ -5,13 +5,13 @@ import {
   ENQUIRY_STATUSES, emptyFilters, type Enquiry, type FollowUp,
 } from '../src/dashboard/types.ts'
 import {
-  filterEnquiries, followUpState, formatFileSize, isValidStatus,
-  paginate, parseLocalDate, safeFilename, safeText, statusTone,
+  calculateKpis, filterEnquiries, followUpState, formatFileSize, isValidStatus,
+  paginate, parseLocalDate, quantityFor, safeFilename, safeText, statusTone,
 } from '../src/dashboard/utils.ts'
 import { nextDevReference as storeReference } from '../src/dashboard/devStore.ts'
 
 const base: Enquiry = {
-  id: '1', reference: 'KM-2026-00001', client_request_id: null, status: 'New',
+  id: '1', reference: 'KM-2026-00001', client_request_id: null, status: 'Received',
   project_type: 'cutting', project_label: 'Cutting & profiling', title: 'Plates',
   description: 'Laser cut plates', details: '', customer_name: 'Jane Wanjiku',
   phone: '+254712345678', email: '', company: 'Fabrications Ltd', location: 'Nairobi',
@@ -29,13 +29,53 @@ const followUp = (due_at: string, completed = false): FollowUp => ({
 
 test('all required statuses and tones exist', () => {
   assert.deepEqual([...ENQUIRY_STATUSES], [
-    'New', 'Under Review', 'Awaiting Customer', 'Quotation in Progress',
-    'Quotation Sent', 'Won', 'Lost',
+    'Received', 'Under Review', 'Quotation in Progress', 'Quotation Sent',
+    'Approved', 'In Production', 'Completed', 'Declined',
   ])
-  assert.equal(isValidStatus('Won'), true)
+  assert.equal(isValidStatus('In Production'), true)
   assert.equal(isValidStatus('Archived'), false)
   assert.equal(statusTone('Quotation Sent'), 'sent')
   assert.equal(statusTone('Unknown'), 'new')
+})
+
+test('KPIs and status groups are derived from real records', () => {
+  const items = [
+    sample({}),
+    sample({ reference: 'R2', status: 'Under Review' }),
+    sample({ reference: 'R3', status: 'Quotation in Progress' }),
+    sample({ reference: 'R4', status: 'In Production' }),
+    sample({ reference: 'R5', status: 'Quotation Sent' }),
+    sample({ reference: 'R6', status: 'Approved' }),
+    sample({ reference: 'R7', status: 'Completed' }),
+  ]
+  assert.deepEqual(calculateKpis(items), {
+    total: 7, new: 1, inProgress: 3, sent: 1, approved: 1, completed: 1,
+  })
+  assert.deepEqual(
+    filterEnquiries(items, { ...emptyFilters, group: 'in-progress' }).map((item) => item.reference),
+    ['R2', 'R3', 'R4'],
+  )
+  assert.equal(filterEnquiries(items, { ...emptyFilters, status: 'Completed' }).length, 1)
+})
+
+test('quantity is read from stored specifications only when relevant', () => {
+  assert.equal(quantityFor(sample({ specifications: [{ label: 'Quantity', value: '20 pieces' }] })), '20 pieces')
+  assert.equal(quantityFor(sample({ specifications: [{ label: 'Sample quantity', value: '3 samples' }] })), '3 samples')
+  assert.equal(quantityFor(sample({})), '')
+})
+
+test('lifecycle migration maps legacy statuses and records status transitions', () => {
+  const sql = readFileSync(
+    new URL('../supabase/migrations/0004_enquiry_lifecycle.sql', import.meta.url), 'utf8',
+  )
+  assert.ok(sql.includes("status = 'Received'"))
+  assert.ok(sql.includes("status = 'Quotation Sent'"))
+  assert.ok(sql.includes("status = 'Approved'"))
+  assert.ok(sql.includes("status = 'Declined'"))
+  assert.ok(sql.includes('previous_status text'))
+  assert.ok(sql.includes('new_status text'))
+  assert.ok(sql.includes('enquiries_status_lifecycle_check'))
+  assert.ok(sql.includes('enquiries_normalise_status'))
 })
 
 test('search covers reference, customer, phone, company and description', () => {
@@ -52,10 +92,10 @@ test('search covers reference, customer, phone, company and description', () => 
 test('status, category, date filters and sorting work together', () => {
   const items = [
     sample({}),
-    sample({ reference: 'KM-2026-00002', status: 'Won', project_type: 'casting', project_label: 'Casting', created_at: '2026-02-01T09:00:00Z' }),
-    sample({ reference: 'KM-2026-00003', status: 'New', project_type: 'cutting', created_at: '2025-12-01T09:00:00Z' }),
+    sample({ reference: 'KM-2026-00002', status: 'Approved', project_type: 'casting', project_label: 'Casting', created_at: '2026-02-01T09:00:00Z' }),
+    sample({ reference: 'KM-2026-00003', status: 'Received', project_type: 'cutting', created_at: '2025-12-01T09:00:00Z' }),
   ]
-  assert.equal(filterEnquiries(items, { ...emptyFilters, status: 'Won' }).length, 1)
+  assert.equal(filterEnquiries(items, { ...emptyFilters, status: 'Approved' }).length, 1)
   assert.equal(filterEnquiries(items, { ...emptyFilters, projectType: 'cutting' }).length, 2)
   assert.equal(filterEnquiries(items, { ...emptyFilters, from: '2026-01-01', to: '2026-01-31' }).length, 1)
   assert.deepEqual(filterEnquiries(items, emptyFilters).map((item) => item.reference), [

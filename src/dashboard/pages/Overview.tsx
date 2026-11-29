@@ -5,7 +5,7 @@ import { listActivity, listEnquiries, listFollowUps } from '../api.ts'
 import { KpiCard } from '../components/KpiCard.tsx'
 import { StatusBadge } from '../components/StatusBadge.tsx'
 import { EmptyState, LoadingState } from '../components/States.tsx'
-import { followUpState, formatDate, formatDateTime } from '../utils.ts'
+import { calculateKpis, followUpState, formatDate, formatDateTime } from '../utils.ts'
 import type { ActivityItem, Enquiry, FollowUp } from '../types.ts'
 
 type Data = { enquiries: Enquiry[]; followUps: FollowUp[]; activity: ActivityItem[] }
@@ -43,7 +43,7 @@ export default function Overview() {
   const openFollowUps = followUps.filter((item) => followUpState(item) !== 'completed')
   const dueNow = openFollowUps.filter((item) => ['due', 'overdue'].includes(followUpState(item)))
   const overdue = openFollowUps.filter((item) => followUpState(item) === 'overdue')
-  const byStatus = (status: string) => enquiries.filter((item) => item.status === status).length
+  const kpis = calculateKpis(enquiries)
 
   return (
     <div className="db-content">
@@ -60,14 +60,13 @@ export default function Overview() {
       {loading && !data ? <LoadingState label="Loading dashboard…" /> : data && (
         <>
           <section className="db-grid db-grid-kpi" aria-label="Enquiry metrics">
-            <KpiCard label="Total enquiries" value={enquiries.length} note="All stored requests" />
-            <KpiCard label="New" value={byStatus('New')} note="Awaiting first review" />
-            <KpiCard label="Under review" value={byStatus('Under Review')} note="Being assessed" />
-            <KpiCard label="Quotation in progress" value={byStatus('Quotation in Progress')} note="Being prepared" />
-            <KpiCard label="Quotation sent" value={byStatus('Quotation Sent')} note="Awaiting customer" />
-            <KpiCard label="Won" value={byStatus('Won')} note="Confirmed projects" />
-            <KpiCard label="Lost" value={byStatus('Lost')} note="Closed without order" />
-            <KpiCard label="Follow-ups due" value={dueNow.length} note={`${overdue.length} overdue`} />
+            <KpiCard label="Total enquiries" value={kpis.total} note="All stored requests" to="/dashboard/enquiries" />
+            <KpiCard label="New enquiries" value={kpis.new} note="Awaiting first review" to="/dashboard/enquiries?status=Received" />
+            <KpiCard label="In progress" value={kpis.inProgress} note="Review, quotation and production" to="/dashboard/enquiries?group=in-progress" />
+            <KpiCard label="Quotations sent" value={kpis.sent} note="Awaiting customer response" to="/dashboard/enquiries?status=Quotation%20Sent" />
+            <KpiCard label="Approved projects" value={kpis.approved} note="Approved, awaiting production" to="/dashboard/enquiries?status=Approved" />
+            <KpiCard label="Completed projects" value={kpis.completed} note="Delivered and closed" to="/dashboard/enquiries?status=Completed" />
+            <KpiCard label="Follow-ups due" value={dueNow.length} note={`${overdue.length} overdue`} to="/dashboard/follow-ups" />
           </section>
 
           <div className="db-grid db-grid-two" style={{ marginTop: 22 }}>

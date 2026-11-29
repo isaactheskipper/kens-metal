@@ -4,7 +4,7 @@ import {
   newId, nextDevReference, readActivity, readEnquiries, readFiles, readFollowUps, readNotes,
   writeActivity, writeEnquiries, writeFiles, writeFollowUps, writeNotes,
 } from './devStore.ts'
-import { safeFilename, safeText } from './utils.ts'
+import { isValidStatus, safeFilename, safeText } from './utils.ts'
 import type {
   ActivityItem, Enquiry, EnquiryFile, EnquiryNote, EnquiryStatus, EnquirySubmission,
   FollowUp,
@@ -108,38 +108,47 @@ export async function listActivity(enquiryId?: string): Promise<ActivityItem[]> 
   return (data ?? []) as ActivityItem[]
 }
 
-async function logActivity(client: NonNullable<ReturnType<typeof getSupabase>>, enquiryId: string, action: string, detail: string) {
+async function logActivity(
+  client: NonNullable<ReturnType<typeof getSupabase>>,
+  enquiryId: string,
+  action: string,
+  detail: string,
+  previousStatus?: string | null,
+  newStatus?: string | null,
+) {
   const email = await actorEmail()
   await client.from('enquiry_activity').insert({
     enquiry_id: enquiryId, action, detail, actor_email: email,
+    previous_status: previousStatus ?? null, new_status: newStatus ?? null,
   })
 }
 
 export async function updateStatus(reference: string, status: EnquiryStatus) {
-  if (!['New', 'Under Review', 'Awaiting Customer', 'Quotation in Progress', 'Quotation Sent', 'Won', 'Lost'].includes(status)) {
-    throw new DashboardError('Unknown enquiry status.')
-  }
+  if (!isValidStatus(status)) throw new DashboardError('Unknown enquiry status.')
+  const now = new Date().toISOString()
   if (backendMode === 'dev') {
-    const items = readEnquiries().map((item) => item.reference === reference
-      ? { ...item, status, updated_at: new Date().toISOString() }
-      : item)
-    writeEnquiries(items)
-    const enquiry = items.find((item) => item.reference === reference)
-    if (enquiry) {
-      writeActivity([...readActivity(), {
-        id: newId(), enquiry_id: enquiry.id, action: 'Status changed', detail: status,
-        actor_email: 'dev@localhost', created_at: new Date().toISOString(),
-      }])
-    }
+    const existing = readEnquiries().find((item) => item.reference === reference)
+    if (!existing) throw new DashboardError('Enquiry not found.')
+    const previousStatus = existing.status
+    writeEnquiries(readEnquiries().map((item) => item.reference === reference
+      ? { ...item, status, updated_at: now }
+      : item))
+    writeActivity([...readActivity(), {
+      id: newId(), enquiry_id: existing.id, action: 'Status changed',
+      detail: `${previousStatus} → ${status}`, actor_email: 'dev@localhost',
+      created_at: now, previous_status: previousStatus, new_status: status,
+    }])
     return
   }
   const client = supabaseOrThrow()
-  const { data: enquiry, error: findError } = await client.from('enquiries').select('id').eq('reference', reference).maybeSingle()
+  const { data: enquiry, error: findError } = await client
+    .from('enquiries').select('id, status').eq('reference', reference).maybeSingle()
   if (findError) throw new DashboardError(findError.message)
   if (!enquiry) throw new DashboardError('Enquiry not found.')
-  const { error } = await client.from('enquiries').update({ status, updated_at: new Date().toISOString() }).eq('reference', reference)
+  const previousStatus = String(enquiry.status ?? '')
+  const { error } = await client.from('enquiries').update({ status, updated_at: now }).eq('reference', reference)
   if (error) throw new DashboardError(error.message)
-  await logActivity(client, String(enquiry.id), 'Status changed', status)
+  await logActivity(client, String(enquiry.id), 'Status changed', `${previousStatus} → ${status}`, previousStatus, status)
 }
 
 export async function addNote(reference: string, body: string) {
@@ -254,7 +263,7 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     const reference = nextDevReference(readEnquiries())
     const now = new Date().toISOString()
     const enquiry: Enquiry = {
-      id: newId(), reference, client_request_id: payload.clientRequestId, status: 'New',
+      id: newId(), reference, client_request_id: payload.clientRequestId, status: 'Received',
       project_type: payload.projectType, project_label: payload.projectLabel,
       title: safeText(payload.title, 300), description: safeText(payload.description, 2000), details: '',
       customer_name: safeText(payload.customerName, 200), phone: safeText(payload.phone, 60),
@@ -325,7 +334,7 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
 
   const row = {
     client_request_id: payload.clientRequestId,
-    status: 'New',
+    status: 'Received',
     project_type: payload.projectType,
     project_label: payload.projectLabel,
     title: safeText(payload.title, 300),

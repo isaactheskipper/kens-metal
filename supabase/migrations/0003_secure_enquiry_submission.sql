@@ -161,7 +161,7 @@ begin
       ) values (
         new_reference,
         client_id,
-        'New',
+        'Received',
         payload->>'project_type',
         coalesce(payload->>'project_label', payload->>'project_type'),
         coalesce(payload->>'title', ''),
@@ -188,7 +188,7 @@ begin
       ) values (
         new_reference,
         client_id,
-        'New',
+        'Received',
         payload->>'project_type',
         coalesce(payload->>'project_label', payload->>'project_type'),
         coalesce(payload->>'title', ''),

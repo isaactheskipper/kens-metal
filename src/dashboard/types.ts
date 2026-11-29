@@ -1,11 +1,12 @@
 export const ENQUIRY_STATUSES = [
-  'New',
+  'Received',
   'Under Review',
-  'Awaiting Customer',
   'Quotation in Progress',
   'Quotation Sent',
-  'Won',
-  'Lost',
+  'Approved',
+  'In Production',
+  'Completed',
+  'Declined',
 ] as const
 
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number]
@@ -82,11 +83,14 @@ export type ActivityItem = {
   detail: string
   actor_email: string | null
   created_at: string
+  previous_status?: string | null
+  new_status?: string | null
 }
 
 export type EnquiryFilters = {
   search: string
   status: string
+  group: string
   projectType: string
   from: string
   to: string
@@ -96,11 +100,14 @@ export type EnquiryFilters = {
 export const emptyFilters: EnquiryFilters = {
   search: '',
   status: '',
+  group: '',
   projectType: '',
   from: '',
   to: '',
   sort: 'newest',
 }
+
+export const IN_PROGRESS_STATUSES = ['Under Review', 'Quotation in Progress', 'In Production'] as const
 
 export type SubmissionFile = {
   name: string

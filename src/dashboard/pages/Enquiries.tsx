@@ -1,17 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import { listEnquiries } from '../api.ts'
 import { StatusBadge } from '../components/StatusBadge.tsx'
 import { EmptyState, ErrorState, LoadingState, NoResultsState } from '../components/States.tsx'
 import { emptyFilters, ENQUIRY_STATUSES, PROJECT_CATEGORIES, type Enquiry, type EnquiryFilters } from '../types.ts'
-import { filterEnquiries, formatDate, paginate } from '../utils.ts'
+import { filterEnquiries, formatDate, paginate, quantityFor } from '../utils.ts'
 
 const PAGE_SIZE = 10
 
+function filtersFromParams(params: URLSearchParams): EnquiryFilters {
+  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest'
+  return {
+    search: params.get('q') ?? '',
+    status: params.get('status') ?? '',
+    group: params.get('group') ?? '',
+    projectType: params.get('projectType') ?? '',
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+    sort,
+  }
+}
+
+function locationFor(item: Enquiry) {
+  const parts = [item.county, item.town, item.site_location].map((value) => value?.trim()).filter(Boolean)
+  return parts.join(', ') || item.location || '—'
+}
+
 export default function Enquiries() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const paramsKey = searchParams.toString()
   const [items, setItems] = useState<Enquiry[]>([])
-  const [filters, setFilters] = useState<EnquiryFilters>(emptyFilters)
+  const [filters, setFilters] = useState<EnquiryFilters>(() => filtersFromParams(searchParams))
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -35,13 +55,24 @@ export default function Enquiries() {
     return () => { active = false }
   }, [reloadKey])
 
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      setFilters(filtersFromParams(new URLSearchParams(paramsKey)))
+      setPage(1)
+    })
+  }, [paramsKey])
+
   const filtered = useMemo(() => filterEnquiries(items, filters), [items, filters])
   const result = paginate(filtered, page, PAGE_SIZE)
   const update = (key: keyof EnquiryFilters, value: string) => {
     setFilters((previous) => ({ ...previous, [key]: value }))
     setPage(1)
   }
-  const clear = () => { setFilters(emptyFilters); setPage(1) }
+  const clear = () => {
+    setFilters(emptyFilters)
+    setSearchParams({})
+    setPage(1)
+  }
 
   return (
     <div className="db-content">
@@ -58,7 +89,7 @@ export default function Enquiries() {
         <div className="db-toolbar">
           <label className="db-field">
             <span>Search</span>
-            <input type="search" value={filters.search} placeholder="Reference, name, phone, company or description" onChange={(event) => update('search', event.target.value)} />
+            <input type="search" value={filters.search} placeholder="Reference, customer name or phone" onChange={(event) => update('search', event.target.value)} />
           </label>
           <label className="db-field">
             <span>Status</span>
@@ -68,7 +99,7 @@ export default function Enquiries() {
             </select>
           </label>
           <label className="db-field">
-            <span>Project category</span>
+            <span>Project type</span>
             <select value={filters.projectType} onChange={(event) => update('projectType', event.target.value)}>
               <option value="">All categories</option>
               {PROJECT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
@@ -94,6 +125,9 @@ export default function Enquiries() {
           <button type="button" className="db-btn" onClick={clear} style={{ alignSelf: 'end' }}>
             <RotateCcw size={15} aria-hidden="true" /> Clear filters
           </button>
+          {(filters.status || filters.group || filters.projectType || filters.from || filters.to || filters.search) && (
+            <span className="db-kpi-note" style={{ alignSelf: 'end' }}>Filters are active</span>
+          )}
         </div>
 
         {error && <ErrorState message={error} onRetry={() => setReloadKey((value) => value + 1)} />}
@@ -109,9 +143,12 @@ export default function Enquiries() {
                       <tr>
                         <th scope="col">Reference</th>
                         <th scope="col">Customer</th>
-                        <th scope="col">Project</th>
+                        <th scope="col">Project type</th>
+                        <th scope="col">Location</th>
                         <th scope="col">Submitted</th>
+                        <th scope="col">Quantity</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -120,8 +157,11 @@ export default function Enquiries() {
                           <td><Link to={`/dashboard/enquiries/${item.reference}`}>{item.reference}</Link></td>
                           <td>{item.customer_name}{item.company ? <small> · {item.company}</small> : null}</td>
                           <td>{item.project_label}</td>
+                          <td>{locationFor(item)}</td>
                           <td>{formatDate(item.created_at)}</td>
+                          <td>{quantityFor(item) || '—'}</td>
                           <td><StatusBadge status={item.status} /></td>
+                          <td><Link className="db-table-action" to={`/dashboard/enquiries/${item.reference}`}>View</Link></td>
                         </tr>
                       ))}
                     </tbody>
@@ -133,8 +173,11 @@ export default function Enquiries() {
                       <span className="db-row-ref">{item.reference}</span>
                       <strong>{item.customer_name}</strong>
                       <span>{item.project_label}</span>
+                      <span>{locationFor(item)}</span>
+                      <span>Quantity: {quantityFor(item) || '—'}</span>
                       <StatusBadge status={item.status} />
                       <span>Submitted {formatDate(item.created_at)}</span>
+                      <span className="db-table-action">View details →</span>
                     </Link>
                   ))}
                 </div>

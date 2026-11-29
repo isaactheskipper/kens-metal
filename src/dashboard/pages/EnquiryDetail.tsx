@@ -26,7 +26,7 @@ export default function EnquiryDetail() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState('New')
+  const [status, setStatus] = useState('Received')
   const [note, setNote] = useState('')
   const [followUpDate, setFollowUpDate] = useState('')
   const [followUpNote, setFollowUpNote] = useState('')
@@ -259,7 +259,11 @@ export default function EnquiryDetail() {
                 <div className="db-activity-item" key={item.id}>
                   <span className="db-row-ref">{item.action}</span>
                   <div>
-                    <strong>{item.detail || item.action}</strong>
+                    <strong>
+                      {item.previous_status && item.new_status
+                        ? `${item.previous_status} → ${item.new_status}`
+                        : item.detail || item.action}
+                    </strong>
                     <small>{formatDateTime(item.created_at)}{item.actor_email ? ` · ${item.actor_email}` : ''}</small>
                   </div>
                 </div>

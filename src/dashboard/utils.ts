@@ -1,16 +1,34 @@
-import { ENQUIRY_STATUSES, emptyFilters, type Enquiry, type EnquiryFilters, type FollowUp } from './types.ts'
+import { ENQUIRY_STATUSES, emptyFilters, IN_PROGRESS_STATUSES, type Enquiry, type EnquiryFilters, type FollowUp } from './types.ts'
 
 export function statusTone(status: string) {
   const map: Record<string, string> = {
-    'New': 'new',
+    'Received': 'new',
     'Under Review': 'review',
-    'Awaiting Customer': 'waiting',
     'Quotation in Progress': 'progress',
     'Quotation Sent': 'sent',
-    'Won': 'won',
-    'Lost': 'lost',
+    'Approved': 'won',
+    'In Production': 'production',
+    'Completed': 'completed',
+    'Declined': 'lost',
   }
   return map[status] ?? 'new'
+}
+
+export function calculateKpis(items: Enquiry[]) {
+  const byStatus = (status: string) => items.filter((item) => item.status === status).length
+  return {
+    total: items.length,
+    new: byStatus('Received'),
+    inProgress: items.filter((item) => (IN_PROGRESS_STATUSES as readonly string[]).includes(item.status)).length,
+    sent: byStatus('Quotation Sent'),
+    approved: byStatus('Approved'),
+    completed: byStatus('Completed'),
+  }
+}
+
+export function quantityFor(item: Enquiry) {
+  const row = item.specifications.find((spec) => spec.label === 'Quantity' || spec.label === 'Sample quantity')
+  return row?.value ?? ''
 }
 
 export function isValidStatus(value: string) {
@@ -47,6 +65,8 @@ export function filterEnquiries(items: Enquiry[], filters: EnquiryFilters = empt
   const to = filters.to ? startOfLocalDay(parseLocalDate(filters.to) ?? new Date(NaN)).getTime() : null
   const filtered = items.filter((item) => {
     if (filters.status && item.status !== filters.status) return false
+    if (filters.group === 'in-progress'
+      && !(IN_PROGRESS_STATUSES as readonly string[]).includes(item.status)) return false
     if (filters.projectType && item.project_type !== filters.projectType) return false
     if (query) {
       const haystack = [item.reference, item.customer_name, item.phone, item.company, item.title,
