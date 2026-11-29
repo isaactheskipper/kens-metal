@@ -149,6 +149,9 @@ export default function EnquiryDetail() {
             {enquiry.email && <div className="db-def"><dt>Email</dt><dd>{enquiry.email}</dd></div>}
             {enquiry.company && <div className="db-def"><dt>Company</dt><dd>{enquiry.company}</dd></div>}
             {enquiry.location && <div className="db-def"><dt>Location</dt><dd>{enquiry.location}</dd></div>}
+            {enquiry.county && <div className="db-def"><dt>County</dt><dd>{enquiry.county}</dd></div>}
+            {enquiry.town && <div className="db-def"><dt>Town / city</dt><dd>{enquiry.town}</dd></div>}
+            {enquiry.site_location && <div className="db-def"><dt>Installation location</dt><dd>{enquiry.site_location}</dd></div>}
           </dl>
         </section>
 

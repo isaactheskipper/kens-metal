@@ -1,10 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Upload, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CheckCircle2, Upload, X } from 'lucide-react'
 import { SEO } from '../components/SEO.tsx'
 import { PageHero } from '../components/PageHero.tsx'
 import { Picture } from '../components/Picture.tsx'
 import { QuoteSummary } from '../components/QuoteSummary.tsx'
+import { SearchableSelect } from '../components/SearchableSelect.tsx'
 import {
   PROJECT_TYPES,
   STEPS,
@@ -16,7 +17,7 @@ import {
   METHOD_LABELS,
   QUOTE_WHATSAPP,
 } from '../data/quoteBuilder.ts'
-import { createRequestReference, buildQuoteWhatsappUrl, buildShareText, sectionRows, projectLabel } from '../utils/quoteBuilder.ts'
+import { createRequestReference, buildQuoteWhatsappUrl, sectionRows, projectLabel, validateAll, firstErrorStep } from '../utils/quoteBuilder.ts'
 import { submitEnquiry } from '../dashboard/api.ts'
 import { backendMode } from '../dashboard/config.ts'
 import { blobToBase64 } from '../dashboard/devStore.ts'
@@ -28,6 +29,7 @@ import {
   validateStep,
   type QuoteState,
 } from '../utils/quoteBuilder.ts'
+import { KENYA_COUNTIES, townsForCounty, areasForLocation } from '../data/locations.ts'
 
 type FieldProps = {
   id: string
@@ -125,29 +127,24 @@ export default function QuoteBuilder() {
     return `qb-${Date.now()}-${Math.random().toString(36).slice(2)}`
   })
   const [submitting, setSubmitting] = useState(false)
+  const [savedReference, setSavedReference] = useState<string | null>(null)
   const [submissionResult, setSubmissionResult] = useState<{ reference: string; warnings: string[] } | null>(null)
   const [submissionError, setSubmissionError] = useState<string | null>(null)
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const [pdfKey, setPdfKey] = useState<string | null>(null)
-  const [pdfError, setPdfError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [shareSupported] = useState(() => {
-    if (typeof File === 'undefined') return false
-    return canShareFile(new File([new Uint8Array([37, 80, 68, 70])], 'probe.pdf', { type: 'application/pdf' }))
-  })
   const [flowStatus, setFlowStatus] = useState<{
     text: string
     tone: 'info' | 'error'
     showWaLink?: boolean
   } | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
 
   useEffect(() => () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }, [pdfUrl])
 
   const currentType = PROJECT_TYPES.find((item) => item.id === state.projectType)
   const hasField = (field: string) => currentType?.specFields.includes(field) ?? false
-  const whatsappUrl = buildQuoteWhatsappUrl(state, reference, files.length > 0)
-  const requestKey = () => JSON.stringify({ state, fileNames: files.map((file) => file.name) })
+  const whatsappUrl = buildQuoteWhatsappUrl(state, savedReference ?? reference, files.length > 0)
 
   const update = (key: keyof QuoteState, value: string | boolean) => {
     setState((previous) => ({ ...previous, [key]: value }))
@@ -208,23 +205,11 @@ export default function QuoteBuilder() {
     const blob = doc.output('blob')
     setPdfBlob(blob)
     setPdfUrl(URL.createObjectURL(blob))
-    setPdfKey(requestKey())
   }
 
-  const generatePdf = async () => {
-    setPdfError(null)
-    setFlowStatus(null)
-    try {
-      applyPdf(await generateProjectRequestPdf({ state, files, reference, prepared: new Date() }))
-      setFlowStatus({ text: 'PDF generated. Preview, download or share it, then send your request.', tone: 'info' })
-    } catch {
-      setPdfError('The project request could not be generated. Please try again.')
-    }
-  }
-
-  const openWhatsapp = () => {
+  const openWhatsapp = (url: string) => {
     const link = document.createElement('a')
-    link.href = whatsappUrl
+    link.href = url
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     document.body.appendChild(link)
@@ -262,63 +247,36 @@ export default function QuoteBuilder() {
     }
   }
 
-  /** Optional convenience: share PDF + message together where the device supports it. */
-  const shareProjectRequest = async () => {
-    if (!pdfBlob || busy) return
-    const file = new File([pdfBlob], pdfFileName(reference), { type: 'application/pdf' })
-    if (!canShareFile(file)) {
-      setFlowStatus({ text: 'File sharing is not available here. Use Send Request to Kens Metal instead.', tone: 'error', showWaLink: true })
+  /** The single final action: validate, save to the enquiry system, then optionally open WhatsApp. */
+  const sendRequest = async () => {
+    if (submitting || busy || submissionResult) return
+    setFormError(null)
+    setFlowStatus(null)
+    setSubmissionError(null)
+    const found = validateAll(state)
+    if (Object.keys(found).length) {
+      setErrors(found)
+      setStep(firstErrorStep(found))
+      setFormError('Please correct the highlighted fields before sending your request.')
+      window.scrollTo({ top: 0, behavior: 'auto' })
       return
     }
-    setFlowStatus(null)
-    setBusy(true)
+    setSubmitting(true)
     try {
-      await navigator.share({
-        files: [file],
-        title: 'Project request — Kens Metal Industries',
-        text: buildShareText(state, reference, files.length > 0),
-      })
-      setFlowStatus({ text: 'Your PDF and message were handed to the share sheet. If WhatsApp was chosen, review the draft there and press Send. Nothing has been sent.', tone: 'info' })
-    } catch (error) {
-      setFlowStatus((error as Error).name === 'AbortError'
-        ? { text: 'Sharing was cancelled. Nothing was sent. You can still send your request on WhatsApp.', tone: 'info', showWaLink: true }
-        : { text: 'Sharing was not completed. Use Send Request to Kens Metal instead.', tone: 'error', showWaLink: true })
-    } finally {
-      setBusy(false)
-    }
-  }
+      const doc = await generateProjectRequestPdf({ state, files, reference, prepared: new Date() })
+      applyPdf(doc)
+      const blob = doc.output('blob')
 
-  /** Always opens WhatsApp; refreshes the PDF first if the answers changed. */
-  const sendToWhatsapp = async () => {
-    if (busy) return
-    setFlowStatus(null)
-    if (!pdfBlob || pdfKey !== requestKey()) {
-      setBusy(true)
-      try {
-        applyPdf(await generateProjectRequestPdf({ state, files, reference, prepared: new Date() }))
-      } catch {
-        setBusy(false)
-        setFlowStatus({ text: 'The project document could not be refreshed. Please try again.', tone: 'error' })
+      if (backendMode === 'unconfigured') {
+        openWhatsapp(buildQuoteWhatsappUrl(state, reference, files.length > 0))
+        setFlowStatus({
+          text: 'The enquiry system is not configured for this deployment, so your request was not stored. WhatsApp opened with your message — please send it and attach the PDF.',
+          tone: 'error',
+          showWaLink: true,
+        })
         return
       }
-      setBusy(false)
-    }
-    openWhatsapp()
-    setFlowStatus({
-      text: `WhatsApp should now be open at ${QUOTE_WHATSAPP} with your message ready. Attach the project PDF (${pdfFileName(reference)}) and any original reference files, then press Send. Nothing has been sent yet.`,
-      tone: 'info',
-      showWaLink: true,
-    })
-  }
 
-  const submitToDashboard = async () => {
-    if (submitting || submissionResult) return
-    setSubmitting(true)
-    setSubmissionError(null)
-    try {
-      const doc = pdfBlob ? null : await generateProjectRequestPdf({ state, files, reference, prepared: new Date() })
-      const blob = doc ? doc.output('blob') : pdfBlob!
-      if (doc) applyPdf(doc)
       const attachments = await Promise.all(files.map(async (file) => ({
         name: file.name,
         type: file.type,
@@ -338,15 +296,35 @@ export default function QuoteBuilder() {
         company: state.company,
         location: [state.country, state.county, state.town, state.siteLocation]
           .map((value) => value.trim()).filter(Boolean).join(', '),
+        county: state.county,
+        town: state.town,
+        siteLocation: state.siteLocation,
         urgent: state.urgent,
         files: attachments,
         pdf: { filename: pdfFileName(reference), base64: await blobToBase64(blob) },
       })
+      setSavedReference(result.reference)
       setSubmissionResult(result)
+
+      const savedWaUrl = buildQuoteWhatsappUrl(state, result.reference, files.length > 0)
+      try {
+        openWhatsapp(savedWaUrl)
+        setFlowStatus({
+          text: `Your request is saved at Kens Metal (reference ${result.reference}). WhatsApp is optional and should now be open with the message ready — you still need to press Send there.`,
+          tone: 'info',
+          showWaLink: true,
+        })
+      } catch {
+        setFlowStatus({
+          text: `Your request is saved at Kens Metal (reference ${result.reference}). WhatsApp could not be opened; use the optional link below if you still want to notify the team.`,
+          tone: 'info',
+          showWaLink: true,
+        })
+      }
     } catch (caught) {
       setSubmissionError(caught instanceof Error
         ? caught.message
-        : 'Your request could not be submitted. Your details are still on this page — please try again or use WhatsApp.')
+        : 'Your request could not be saved. Your details are still on this page — please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -394,6 +372,9 @@ export default function QuoteBuilder() {
           <div className='qb-layout'>
             <div className='qb-main'>
               <div className='qb-panel'>
+                {(formError || submissionError) && (
+                  <p className='qb-validation-summary' role='alert'>{formError ?? submissionError}</p>
+                )}
                 {step === 0 && (
                   <div key={step} className='qb-step'>
                     <span className='mono-label'>Step 01 / project type</span>
@@ -471,9 +452,44 @@ export default function QuoteBuilder() {
                     <p className='qb-intro'>Approximate location is enough at this stage. No full address is needed.</p>
                     <div className='qb-fields'>
                       <TextField id='qb-country' label='Country' value={state.country} onChange={(value) => update('country', value)} />
-                      <TextField id='qb-county' label='County' value={state.county} onChange={(value) => update('county', value)} optional placeholder='e.g. Nairobi' />
-                      <TextField id='qb-town' label='Town or area' value={state.town} onChange={(value) => update('town', value)} optional placeholder='e.g. Industrial Area' />
-                      <TextField id='qb-site' label='Installation location' value={state.siteLocation} onChange={(value) => update('siteLocation', value)} optional placeholder='Site name or area' />
+                      <SearchableSelect
+                        id='qb-county'
+                        label='County'
+                        value={state.county}
+                        options={[...KENYA_COUNTIES]}
+                        placeholder='Type to find a county'
+                        error={errors.county}
+                        onChange={(value) => {
+                          update('county', value)
+                          if (value !== state.county) {
+                            update('town', '')
+                            update('siteLocation', '')
+                          }
+                        }}
+                      />
+                      <SearchableSelect
+                        id='qb-town'
+                        label='Town / city'
+                        value={state.town}
+                        options={townsForCounty(state.county)}
+                        placeholder={state.county ? 'Type to find a town' : 'Select a county first'}
+                        error={errors.town}
+                        hint={state.county ? undefined : 'Choose a county to see available towns.'}
+                        onChange={(value) => {
+                          update('town', value)
+                          if (value !== state.town) update('siteLocation', '')
+                        }}
+                      />
+                      <SearchableSelect
+                        id='qb-site'
+                        label='Installation location'
+                        value={state.siteLocation}
+                        options={areasForLocation(state.county, state.town)}
+                        placeholder='Estate, building, plot, street, landmark or site name'
+                        optional
+                        hint='Choose a known area or type your own description.'
+                        onChange={(value) => update('siteLocation', value)}
+                      />
                       <SelectField id='qb-timeline' label='Desired timeline' value={state.timeline} onChange={(value) => update('timeline', value)} options={TIMELINE_OPTIONS} placeholder='Select or leave blank' optional />
                       <SelectField id='qb-sitevisit' label='Preferred site visit' value={state.siteVisit} onChange={(value) => update('siteVisit', value)} options={INSTALLATION_OPTIONS} placeholder='Select or leave blank' optional />
                       <label className='qb-check' htmlFor='qb-urgent'>
@@ -513,7 +529,7 @@ export default function QuoteBuilder() {
                         ))}
                       </ul>
                     )}
-                    <p className='qb-note'>Reference files are not uploaded by this website. You will need to attach them manually in WhatsApp after the message opens.</p>
+                    <p className='qb-note'>Reference files are uploaded with your request when you press Send. You can also attach them manually in WhatsApp if you choose to send a message.</p>
                   </div>
                 )}
 
@@ -554,86 +570,85 @@ export default function QuoteBuilder() {
                         </div>
                       )}
                     </div>
-                    <div className='qb-submit qb-dashboard-submit'>
-                      <h3>Enquiry desk</h3>
-                      {backendMode === 'unconfigured' ? (
+                    {submissionResult && savedReference ? (
+                      <div className='qb-submit qb-success'>
+                        <CheckCircle2 size={30} aria-hidden='true' />
+                        <h3>Request received</h3>
+                        <p>Kens Metal has received your project request and saved it safely.</p>
+                        <p className='qb-success-ref'>Enquiry reference: <strong>{savedReference}</strong></p>
+                        {submissionResult.warnings.length > 0 && (
+                          <p className='qb-note'>{submissionResult.warnings.join(' ')}</p>
+                        )}
                         <p className='qb-note'>
-                          The enquiry system is not configured for this deployment. You can still
-                          generate your PDF and send the request to the sales desk on WhatsApp.
+                          WhatsApp is optional — your request is already saved. If it opened,
+                          please review the message and press Send yourself.
                         </p>
-                      ) : (
-                        <>
-                          <p className='qb-note'>
-                            Store this request for the Kens Metal sales desk. The WhatsApp option
-                            below remains available and is separate.
+                        {flowStatus && (
+                          <p className={`qb-status${flowStatus.tone === 'error' ? ' is-error' : ''}`} role='status'>
+                            {flowStatus.text}
+                            {flowStatus.showWaLink && (
+                              <> <a href={whatsappUrl} target='_blank' rel='noreferrer'>Open WhatsApp link</a>.</>
+                            )}
                           </p>
-                          {backendMode === 'dev' && (
-                            <p className='qb-note'>Development mode: this request is stored only in this browser.</p>
-                          )}
-                          {submissionError && <p className='qb-error' role='alert'>{submissionError}</p>}
-                          {submissionResult ? (
-                            <p className='qb-status' role='status'>
-                              Request received. Your reference is <strong>{submissionResult.reference}</strong>.
-                              {submissionResult.warnings.length > 0 && ` ${submissionResult.warnings.join(' ')}`}
-                            </p>
-                          ) : (
-                            <button type='button' className='btn btn-outline btn-block' onClick={submitToDashboard} disabled={submitting}>
-                              {submitting ? 'Submitting your request…' : 'Submit enquiry to Kens Metal'}
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    <div className='qb-submit'>
-                      <h3>Project request document</h3>
-                      <p className='qb-note'>
-                        A printable A4 summary is generated on your device from the details above.
-                        It contains no prices, approvals or signatures.
-                      </p>
-                      {pdfError && <p className='qb-error' role='alert'>{pdfError}</p>}
-                      {!pdfUrl ? (
-                        <button type='button' className='btn btn-signal btn-block qb-generate' onClick={generatePdf}>
-                          Generate Project Request
-                        </button>
-                      ) : (
-                        <>
+                        )}
+                        {pdfUrl && (
                           <div className='qb-pdf-actions'>
                             <a className='btn btn-outline' href={pdfUrl} target='_blank' rel='noreferrer'>Preview PDF</a>
                             <button type='button' className='btn btn-outline' onClick={downloadPdf} disabled={busy}>Download PDF</button>
-                            {shareSupported && (
-                              <button type='button' className='btn btn-outline' onClick={shareProjectRequest} disabled={busy}>
-                                Share Project Request
-                              </button>
-                            )}
                           </div>
-                          <button
-                            type='button'
-                            className='btn btn-signal btn-block qb-whatsapp-cta'
-                            onClick={sendToWhatsapp}
-                            disabled={busy}
-                          >
-                            {busy ? 'Preparing your request…' : 'Send Request to Kens Metal'}
+                        )}
+                        <div className='qb-success-actions'>
+                          <a className='btn btn-outline' href={whatsappUrl} target='_blank' rel='noreferrer'>
+                            Open WhatsApp (optional)
                             <ArrowUpRight size={16} aria-hidden='true' />
-                          </button>
-                          <p className='qb-note'>
-                            This opens WhatsApp at {QUOTE_WHATSAPP} with your message ready.
-                            Download or share the PDF above, attach it and your reference files,
-                            then press Send. WhatsApp does not attach files automatically.
-                          </p>
-                        </>
-                      )}
-                      {flowStatus && (
-                        <p
-                          className={`qb-status${flowStatus.tone === 'error' ? ' is-error' : ''}`}
-                          role={flowStatus.tone === 'error' ? 'alert' : 'status'}
-                        >
-                          {flowStatus.text}
-                          {flowStatus.showWaLink && (
-                            <> <a href={whatsappUrl} target='_blank' rel='noreferrer'>Open WhatsApp link</a>.</>
-                          )}
+                          </a>
+                          <Link className='btn btn-signal' to='/'>Return to website</Link>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className='qb-submit'>
+                        <p className='qb-note'>
+                          Your request is saved to the Kens Metal enquiry desk first. WhatsApp then
+                          opens with a prepared message — it is entirely optional.
                         </p>
-                      )}
-                    </div>
+                        {backendMode === 'dev' && (
+                          <p className='qb-note'>Development mode: this request is stored only in this browser.</p>
+                        )}
+                        {backendMode === 'unconfigured' && (
+                          <p className='qb-note'>
+                            The enquiry system is not configured for this deployment, so your request
+                            cannot be stored here. WhatsApp remains available as a fallback.
+                          </p>
+                        )}
+                        <button
+                          type='button'
+                          className='btn btn-signal btn-block qb-whatsapp-cta'
+                          onClick={sendRequest}
+                          disabled={submitting || busy}
+                        >
+                          {submitting ? (
+                            <><span className='qb-spinner' aria-hidden='true' /> Saving your request…</>
+                          ) : (
+                            <>Send Request to Kens Metal <ArrowUpRight size={16} aria-hidden='true' /></>
+                          )}
+                        </button>
+                        <p className='qb-note'>
+                          You will see a confirmation with your reference once the request is saved.
+                          Nothing is sent automatically.
+                        </p>
+                        {flowStatus && (
+                          <p
+                            className={`qb-status${flowStatus.tone === 'error' ? ' is-error' : ''}`}
+                            role={flowStatus.tone === 'error' ? 'alert' : 'status'}
+                          >
+                            {flowStatus.text}
+                            {flowStatus.showWaLink && (
+                              <> <a href={whatsappUrl} target='_blank' rel='noreferrer'>Open WhatsApp link</a>.</>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -658,7 +673,7 @@ export default function QuoteBuilder() {
               <span className='mono-label'>Live summary</span>
               <h3>Your request</h3>
               <QuoteSummary state={state} files={files} />
-              <p className='qb-note'>Nothing is sent until you review and send the message in WhatsApp.</p>
+              <p className='qb-note'>Your request is saved first; WhatsApp is optional.</p>
             </aside>
           </div>
 

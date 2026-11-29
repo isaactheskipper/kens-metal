@@ -7,9 +7,11 @@ The dashboard is an extension of the existing public website. It lives at `/dash
 ## 1. Create the Supabase project
 
 1. Create a Supabase project.
-2. In the SQL editor, run `supabase/migrations/0001_enquiry_dashboard.sql`.
-   - It creates the enquiry tables, the collision-safe `KM-YYYY-NNNNN` reference function, RLS policies, activity triggers, and the **private** `enquiry-files` storage bucket.
-   - It also enables Realtime for the `enquiries` table where supported.
+2. In the SQL editor, run `supabase/migrations/0001_enquiry_dashboard.sql`, then `0002_structured_location.sql`.
+   - Migration 0001 creates the enquiry tables, the collision-safe `KM-YYYY-NNNNN` reference function, RLS policies (including anonymous insert for the public form), activity triggers, and the **private** `enquiry-files` storage bucket.
+   - Migration 0002 adds `county`, `town` and `site_location` columns without affecting existing enquiries. If it has not been applied, the Quote Builder still stores those values in the enquiry's `specifications` and combined `location` fields.
+   - Migration 0001 also enables Realtime for `enquiries` where supported.
+   - If a customer sees “new row violates row-level security policy”, the anonymous insert policy from migration 0001 is missing; re-run it before using the live form.
 3. In **Authentication → Providers → Email**, keep email/password enabled and **disable public sign-ups**. Staff accounts must be created by an administrator.
 
 ## 2. Create the first staff account securely

@@ -7,12 +7,14 @@ import {
   formatFileSize,
   initialQuoteState,
   sectionRows,
+  validateAll,
   validateFiles,
   validatePhone,
   validateStep,
   type QuoteState,
 } from '../src/utils/quoteBuilder.ts'
 import { QUOTE_WHATSAPP, PROJECT_TYPES } from '../src/data/quoteBuilder.ts'
+import { KENYA_COUNTIES, COUNTY_TOWNS, townsForCounty, areasForLocation } from '../src/data/locations.ts'
 import { generateProjectRequestPdf, pdfFileName } from '../src/utils/projectRequestPdf.ts'
 
 const filled: QuoteState = {
@@ -55,6 +57,33 @@ test('required fields are validated per step', () => {
   assert.match(errors.name!, /name/)
   assert.match(errors.phone!, /Phone/)
   assert.deepEqual(validateStep(2, initialQuoteState), {})
+})
+
+test('all 47 counties and their filtered towns are available locally', () => {
+  assert.equal(KENYA_COUNTIES.length, 47)
+  assert.ok(KENYA_COUNTIES.every((county) => (COUNTY_TOWNS[county] ?? []).length > 0))
+  assert.ok(townsForCounty('Nairobi').includes('Industrial Area'))
+  assert.ok(!townsForCounty('Kisumu').includes('Industrial Area'))
+  assert.ok(areasForLocation('Nairobi', 'Nairobi').includes('Industrial Area'))
+})
+
+test('final validation checks every step including structured location', () => {
+  assert.deepEqual(validateAll(filled), {})
+  const errors = validateAll({ ...initialQuoteState })
+  assert.match(errors.projectType!, /Select/)
+  assert.match(errors.title!, /description/)
+  assert.match(errors.county!, /county/)
+  assert.match(errors.town!, /town/)
+  assert.match(errors.name!, /name/)
+  assert.match(errors.phone!, /Phone/)
+  const wrongTown = validateAll({ ...filled, town: 'Kisumu' })
+  assert.match(wrongTown.town!, /selected county/)
+})
+
+test('WhatsApp message carries saved reference and installation location', () => {
+  const message = buildWhatsappMessage({ ...filled, siteLocation: 'Plot 12, Stage 42' }, 'KM-2026-00001', false)
+  assert.ok(message.includes('Enquiry reference: KM-2026-00001'))
+  assert.ok(message.includes('Location: Kenya, Nairobi, Industrial Area — Plot 12, Stage 42'))
 })
 
 test('all six project types remain available and document project-specific specs', () => {

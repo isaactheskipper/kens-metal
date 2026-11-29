@@ -5,3 +5,4 @@ test-results/
 .qa/
 .taste-skill/
 .DS_Store
+.env

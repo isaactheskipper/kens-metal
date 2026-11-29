@@ -46,6 +46,9 @@ function normalizeEnquiry(row: Record<string, unknown>): Enquiry {
     email: String(row.email ?? ''),
     company: String(row.company ?? ''),
     location: String(row.location ?? ''),
+    county: String(row.county ?? ''),
+    town: String(row.town ?? ''),
+    site_location: String(row.site_location ?? ''),
     specifications,
     urgent: Boolean(row.urgent),
     pdf_path: row.pdf_path ? String(row.pdf_path) : null,
@@ -241,6 +244,11 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
   const warnings: string[] = []
 
   if (backendMode === 'dev') {
+    const locationRows = [
+      payload.county ? { label: 'County', value: payload.county } : null,
+      payload.town ? { label: 'Town / city', value: payload.town } : null,
+      payload.siteLocation ? { label: 'Installation location', value: payload.siteLocation } : null,
+    ].filter((row): row is { label: string; value: string } => row !== null)
     const existing = readEnquiries().find((item) => item.client_request_id === payload.clientRequestId)
     if (existing) return { reference: existing.reference, warnings: ['This request was already submitted on this device.'] }
     const reference = nextDevReference(readEnquiries())
@@ -251,7 +259,10 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
       title: safeText(payload.title, 300), description: safeText(payload.description, 2000), details: '',
       customer_name: safeText(payload.customerName, 200), phone: safeText(payload.phone, 60),
       email: safeText(payload.email, 200), company: safeText(payload.company, 200),
-      location: safeText(payload.location, 300), specifications: payload.specifications,
+      location: safeText(payload.location, 300),
+      county: safeText(payload.county, 100), town: safeText(payload.town, 120),
+      site_location: safeText(payload.siteLocation, 300),
+      specifications: [...payload.specifications, ...locationRows],
       urgent: payload.urgent, pdf_path: payload.pdf ? `dev/${reference}/${payload.pdf.filename}` : null,
       created_at: now, updated_at: now,
     }
@@ -277,6 +288,12 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
   }
 
   const client = supabaseOrThrow()
+  const locationSpecs = [
+    payload.county ? { label: 'County', value: payload.county } : null,
+    payload.town ? { label: 'Town / city', value: payload.town } : null,
+    payload.siteLocation ? { label: 'Installation location', value: payload.siteLocation } : null,
+  ].filter((row): row is { label: string; value: string } => row !== null)
+  const specifications = [...payload.specifications, ...locationSpecs]
   const row = {
     client_request_id: payload.clientRequestId,
     status: 'New',
@@ -289,11 +306,25 @@ export async function submitEnquiry(payload: EnquirySubmission): Promise<SubmitR
     email: safeText(payload.email, 200),
     company: safeText(payload.company, 200),
     location: safeText(payload.location, 300),
-    specifications: payload.specifications,
+    county: safeText(payload.county, 100),
+    town: safeText(payload.town, 120),
+    site_location: safeText(payload.siteLocation, 300),
+    specifications,
     urgent: payload.urgent,
   }
-  const { data: inserted, error: insertError } = await client
+  let { data: inserted, error: insertError } = await client
     .from('enquiries').insert(row).select('reference, id').maybeSingle()
+
+  // Older databases can lack the structured location columns (migration 0002).
+  // The values are still stored in `specifications` and the combined `location` field.
+  if (insertError && /county|town|site_location/.test(insertError.message)) {
+    const legacyRow = Object.fromEntries(
+      Object.entries(row).filter(([key]) => !['county', 'town', 'site_location'].includes(key)),
+    )
+    const retry = await client.from('enquiries').insert(legacyRow).select('reference, id').maybeSingle()
+    inserted = retry.data
+    insertError = retry.error
+  }
 
   let reference: string
   if (insertError) {

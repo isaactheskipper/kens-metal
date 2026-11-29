@@ -36,6 +36,9 @@ export type Enquiry = {
   email: string
   company: string
   location: string
+  county: string
+  town: string
+  site_location: string
   specifications: SpecRow[]
   urgent: boolean
   pdf_path: string | null
@@ -118,6 +121,9 @@ export type EnquirySubmission = {
   email: string
   company: string
   location: string
+  county: string
+  town: string
+  siteLocation: string
   urgent: boolean
   files: SubmissionFile[]
   pdf: { filename: string; base64: string } | null

@@ -1,4 +1,5 @@
 import { PROJECT_TYPES, QUOTE_WHATSAPP } from '../data/quoteBuilder.ts'
+import { KENYA_COUNTIES, COUNTY_TOWNS } from '../data/locations.ts'
 
 export type QuoteState = {
   projectType: string
@@ -104,6 +105,30 @@ export function validateStep(step: number, state: QuoteState) {
   return errors
 }
 
+/** Final-submit validation across every step, including structured location fields. */
+export function validateAll(state: QuoteState) {
+  const errors: Record<string, string> = {}
+  for (const step of [0, 1, 2, 4]) Object.assign(errors, validateStep(step, state))
+  if (!clean(state.county)) errors.county = 'Select a county.'
+  else if (!(KENYA_COUNTIES as readonly string[]).includes(state.county)) {
+    errors.county = 'Choose a county from the list.'
+  }
+  if (!clean(state.town)) errors.town = 'Select a town or city.'
+  else if ((KENYA_COUNTIES as readonly string[]).includes(state.county)
+    && !(COUNTY_TOWNS[state.county] ?? []).includes(state.town)) {
+    errors.town = 'Choose a town or city in the selected county.'
+  }
+  return errors
+}
+
+export function firstErrorStep(errors: Record<string, string>) {
+  if (errors.projectType || errors.otherType) return 0
+  if (errors.title) return 1
+  if (errors.county || errors.town || errors.site) return 2
+  if (errors.name || errors.phone || errors.email) return 4
+  return 5
+}
+
 export function validateFiles(files: File[], existingCount = 0) {
   if (existingCount + files.length > MAX_FILES) {
     return { valid: [] as File[], error: `You can attach up to ${MAX_FILES} files.` }
@@ -194,6 +219,7 @@ function buildEnquiryMessage(state: QuoteState, reference: string, attached: boo
     '',
     'I would like to request a quotation for my project.',
     '',
+    `Enquiry reference: ${reference}`,
     `Project type: ${projectLabel(state)}`,
   ]
   if (clean(state.title)) lines.push(`Project description: ${clean(state.title)}`)
@@ -202,8 +228,9 @@ function buildEnquiryMessage(state: QuoteState, reference: string, attached: boo
   if (hasSpec(state, 'quantity')) addQuantityLine(lines, 'Quantity', state.quantity)
   if (hasSpec(state, 'sampleQuantity')) addQuantityLine(lines, 'Quantity', state.sampleQuantity)
   if (state.county || state.town || state.siteLocation) {
-    const location = [state.country, state.county, state.town, state.siteLocation].map(clean).filter(Boolean).join(', ')
-    if (location) lines.push(`Location: ${location}`)
+    const parts = [state.country, state.county, state.town].map(clean).filter(Boolean)
+    const site = clean(state.siteLocation)
+    lines.push(`Location: ${parts.join(', ')}${site ? ` — ${site}` : ''}`)
   }
   if (clean(state.name)) lines.push(`Customer name: ${clean(state.name)}`)
   if (clean(state.phone)) lines.push(`Contact number: ${clean(state.phone)}`)

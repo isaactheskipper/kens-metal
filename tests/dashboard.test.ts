@@ -14,6 +14,7 @@ const base: Enquiry = {
   project_type: 'cutting', project_label: 'Cutting & profiling', title: 'Plates',
   description: 'Laser cut plates', details: '', customer_name: 'Jane Wanjiku',
   phone: '+254712345678', email: '', company: 'Fabrications Ltd', location: 'Nairobi',
+  county: 'Nairobi', town: 'Industrial Area', site_location: '',
   specifications: [], urgent: false, pdf_path: null,
   created_at: '2026-01-10T09:00:00Z', updated_at: '2026-01-10T09:00:00Z',
 }
